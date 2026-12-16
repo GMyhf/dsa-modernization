@@ -16,6 +16,15 @@
 三法则、五法则、强异常保证在 Python 里没有对应物，写出来是把课删掉）；
 讲**算法**的章节 C++ 与 Python 各给一份，两份走同一条证据链。理由见 `collab/DECISION_LOG.md` 的 **D-025**。
 
+## 复习题库下载
+
+| 题库 | 完整版（含答案与速查表） | 纯题目版 | 在线阅读 |
+| --- | --- | --- | --- |
+| [期中（第 1—6 章）](https://github.com/GMyhf/dsa-modernization/releases/tag/midterm-review-2026-12-15) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/midterm-review-2026-12-15/midterm-review.pdf) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/midterm-review-2026-12-15/midterm-review-questions-only.pdf) | [网页](https://gmyhf.github.io/dsa-modernization/midterm-review.html) |
+| [期末（第 7—12 章）](https://github.com/GMyhf/dsa-modernization/releases/tag/final-review-2026-12-15) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-15/final-review.pdf) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-15/final-review-questions-only.pdf) | [网页](https://gmyhf.github.io/dsa-modernization/final-review.html) |
+
+Release 里的 PDF 是发布时的版本，不随仓库自动更新；最新构建见 [`book/pdf/`](book/pdf/)。
+
 ## 现状
 
 ```
