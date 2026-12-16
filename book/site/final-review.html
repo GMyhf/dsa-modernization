@@ -157,7 +157,7 @@ footer{max-width:1440px;margin:0 auto;padding:22px 26px 60px;color:var(--muted);
 <main>
 
 <p>本篇按 <strong>2025 年秋季学期的期末复习大纲</strong>逐条配题，范围是第 7 章到第 12 章 （期中考过的第 1—6 章不直接考，但内容上会牵连到，那部分见 <a href="midterm-review.html">期中复习题库</a>）。大纲里标 ★ 的条目是重中之重，题号后同样标 ★。 <strong>大纲原件逐字存在仓库里</strong>：<a href="https://github.com/GMyhf/dsa-modernization/blob/main/ref_复习大纲/2025秋-期末复习大纲.md" class="ext"><code>ref_复习大纲/2025秋-期末复习大纲.md</code></a>， 下面那张对照表就是对着它逐条核出来的。</p>
-<p><strong>怎么用</strong>：答案就跟在题目下面的引用块里，先把引用块遮住自己做一遍，再对答案。 每章按考试题型分五组：填空、选择、辨析与简答、算法填空与设计分析、证明。 分章题共 143 道；之后是一套完整的模拟卷（20 题），最后一页是速查表。 分章题已对照 2019 年期末试卷（2020 年 1 月考）和 2021 年 MOOC 期末考试逐题核过考点， 试卷里有而这里缺的都补了题（题面与数据另换）；两份学生复习笔记里提到的作业题也一并收入。</p>
+<p><strong>怎么用</strong>：答案就跟在题目下面的引用块里，先把引用块遮住自己做一遍，再对答案。 每章按考试题型分五组：填空、选择、辨析与简答、算法填空与设计分析、证明。 分章题共 143 道；之后是一套完整的模拟卷（17 题），最后一页是速查表。 分章题已对照 2019 年期末试卷（2020 年 1 月考）和 2021 年 MOOC 期末考试逐题核过考点， 试卷里有而这里缺的都补了题（题面与数据另换）；两份学生复习笔记里提到的作业题也一并收入。</p>
 <h3 id="大纲对照表"><a class="anchor" href="#大纲对照表">#</a>大纲对照表</h3>
 <p>把<a href="https://github.com/GMyhf/dsa-modernization/blob/main/ref_复习大纲/2025秋-期末复习大纲.md" class="ext">大纲原件</a>逐条摊开，对上本篇的题号。 <strong>没有哪一条是空的</strong>——这张表就是「覆盖没覆盖」的凭据。 <strong>注意它是人工维护的</strong>：闸门检查不了「题库对不对得上大纲」，换了大纲要重新逐条核。 表末两行是大纲没有点名、但往年试卷考过的内容，放在这里备查。</p>
 <div class="table-wrap"><table><thead><tr>
@@ -885,7 +885,7 @@ DFS(x)
 <tr>
 <td style="text-align:left">比较次数</td>
 <td style="text-align:left">最好 <span class="math">n<span class="bin">−</span><span class="upr">1</span></span>、最坏与平均 <span class="math">Θ(n<sup><span class="upr">2</span></sup>)</span></td>
-<td style="text-align:left"><strong>一律 <span class="math">Θ(n&thinsp;<span class="upr">log</span>&thinsp;n)</span></strong>（第 <span class="math">i</span> 个元素花 <span class="math">⌈<span class="upr">log</span><sub><span class="upr">2</span></sub>i⌉</span> 次）</td>
+<td style="text-align:left"><strong>一律 <span class="math">Θ(n&thinsp;<span class="upr">log</span>&thinsp;n)</span></strong>（第 <span class="math">i</span> 个元素，从 1 数起，<strong>至多</strong>花 <span class="math">⌈<span class="upr">log</span><sub><span class="upr">2</span></sub>i⌉</span> 次）</td>
 </tr>
 <tr>
 <td style="text-align:left">移动次数</td>
@@ -2308,6 +2308,7 @@ Delete(T, k)
 <li><strong>不发生下溢</strong>：写 1 次（被删关键码在内部结点时，内部结点和提供顶替码的叶都改了，写 2 次）。</li>
 <li><strong>向兄弟借</strong>（旋转）：改被删结点、兄弟、父结点三个，<strong>写 3 次</strong>，且<strong>到此为止</strong>；</li>
 <li><strong>与兄弟合并</strong>：两个结点合成一个，写 1 次，另一个块直接释放、不用写； 父结点因此少一个分界码。设自下而上连续合并了 <span class="math">t</span> 层，合并本身写 <span class="math">t</span> 次， 再看合并停在哪：上面那个结点没下溢，改它写 1 次，共 <strong><span class="math">t<span class="bin">+</span><span class="upr">1</span></span></strong>； 它下溢但能向兄弟借，再写 3 次，共 <strong><span class="math">t<span class="bin">+</span><span class="upr">3</span></span></strong>； 一直合并到根、根被拉空，旧根释放、合并出的结点当新根，共 <strong><span class="math">t</span></strong> 次，<strong>树高减一</strong>（11-22 (3) 就是 <span class="math">t<span class="rel">=</span><span class="upr">2</span></span>、写 2 次）。</li>
+<li><strong>以上借与合并的次数，都按被删关键码在叶中计。</strong> 若它在内部结点、由叶中的前驱或后继顶替， 那个内部结点也要写回：它若正好是上面已经算过的结点（例如借位时的父结点），不另加；否则<strong>再加 1 次</strong>。</li>
 <li>所以删除最坏也只是 <span class="math">O(h)</span> 次写，每层合并只写 1 次。</li>
 </ul>
 <p><strong>三条最值得记住的结论</strong>：</p>
@@ -2532,13 +2533,15 @@ Delete(T, k)
 15</code></pre></div>
 <p>A. 不需要旋转　B. 在 20 处作 LL 单旋　C. 在 30 处作 LR 双旋　D. 在 50 处作 RR 单旋</p>
 <blockquote><p><strong>答：B</strong>。10 挂到 15 的左孩子。自下而上找第一个失衡的祖先： 15 的平衡因子变成 <span class="math"><span class="bin">+</span><span class="upr">1</span></span>（还行）；<strong>20 的左子树高 2、右子树高 0，因子 <span class="math"><span class="bin">+</span><span class="upr">2</span></span>，它就是危急结点</strong>； 从 20 往下走的头两步是「左（到 15）、左（到 10）」→ <strong>LL 型，作一次右旋</strong>：</p>
-<div class="codeblock" data-lang="text"><pre><code>        50                         50
-      /     \                    /     \
-    30       70       →        30       70
-   /  \     /  \              /  \     /  \
-  15   40  60   80          15   40  60   80
- /  \                      /  \
-10   20                   10   20</code></pre></div>
+<div class="codeblock" data-lang="text"><pre><code>          50                         50
+        /     \                    /     \
+      30       70       →        30       70
+     /  \     /  \              /  \     /  \
+    20   40  60   80          15   40  60   80
+   /                         /  \
+  15                        10   20
+ /
+10</code></pre></div>
 <p><strong>注意「危急结点是最靠近插入点的那个失衡祖先」</strong>：这里 30 和 50 也都受影响， 但把 20 处的失衡修好之后，整棵子树的高度回到插入前的值，<strong>上面的祖先自动恢复平衡</strong>， 不必再动。这是 AVL 插入「至多一次旋转（单旋或双旋）」的原因。</p></blockquote>
 <p><strong>12-10.</strong> 关于伸展树，下列说法<strong>错误</strong>的是（　）。 A. 它不保证任何时刻都是平衡的 B. 一次访问的最坏代价可能是 <span class="math">O(n)</span> C. 连续 <span class="math">m</span> 次操作的总代价是 <span class="math">O(m&thinsp;<span class="upr">log</span>&thinsp;n)</span> D. 它和 AVL 树一样，每次操作后树高都不超过 <span class="math"><span class="upr">1.44</span>&thinsp;<span class="upr">log</span><sub><span class="upr">2</span></sub>n</span></p>
 <blockquote><p><strong>答：D</strong>。伸展树<strong>根本不维护任何高度不变量</strong>，树可以很不平衡； 它只保证摊还代价。A、B、C 都是对伸展树的正确描述。 <span class="math"><span class="upr">1.44</span>&thinsp;<span class="upr">log</span><sub><span class="upr">2</span></sub>n</span> 是 AVL 树高的上界，与伸展树无关。</p></blockquote>
@@ -2693,7 +2696,7 @@ Delete(T, k)
        \
         40</code></pre></div>
 <p>核对中序：<code>10 20 30 40 50 60 70</code> ✓。</p>
-<p><strong>看点在于树高</strong>：原来是一条长 7 的链（访问 10 要走 6 步）， 展开之后高度降到 4，20 到了根，10 的深度从 6 降到 1，30 从 4 升到 3； 50 的深度不变，40、60 反而各下沉了一层（40 从 3 到 4，60 从 1 到 3）。 所以不是路径上每个结点都上移，而是<strong>整条路径的深度大约减半</strong>： 原来最深 6 层的那条链，现在最深只有 4。<strong>一字形旋转的作用正是把同向长链压短</strong>—— 这就是伸展树「不维持平衡、却能摊还 <span class="math">O(<span class="upr">log</span>&thinsp;n)</span>」的机制： 每次访问深结点的同时，顺手把那条深路径折短， 代价被后续的访问摊薄了。</p>
+<p><strong>看点在于树高</strong>：原来是一条长 7 的链（访问 10 要走 6 步）， 展开之后高度降到 4，20 到了根，10 的深度从 6 降到 1，30 从 4 升到 3； 50 的深度不变，40 反而下沉了一层（从 3 到 4），60 下沉了两层（从 1 到 3）。 所以不是路径上每个结点都上移，而是<strong>整条路径的深度大约减半</strong>： 原来最深 6 层的那条链，现在最深只有 4。<strong>一字形旋转的作用正是把同向长链压短</strong>—— 这就是伸展树「不维持平衡、却能摊还 <span class="math">O(<span class="upr">log</span>&thinsp;n)</span>」的机制： 每次访问深结点的同时，顺手把那条深路径折短， 代价被后续的访问摊薄了。</p>
 <p><strong>注意</strong>：如果把一字形替换成「连续两次父子单旋」，20 同样能到根， <strong>但那条链只会被平移、不会被压短</strong>：结果是 <code>20(10, 70(60(50(40(30, -), -), -), -))</code>， 70 往下仍是一条 5 个结点的单链，高度 5，比一字形的 4 还高。 反复这样访问，每次都可能付 <span class="math">Θ(n)</span>，摊还界就失效了。这是一字形不能简化的原因。</p></blockquote>
 <p><strong>12-18.</strong> ★ 用伸展树维护一个播放列表，树的<strong>中序次序就是播放次序</strong>。结点的数据结构为</p>
 <div class="codeblock" data-lang="text"><pre><code>TreeNode { song;  father, left, right;  size;  rev }</code></pre></div>
@@ -2947,7 +2950,7 @@ Move(l, r, p)
 <li>对 <span class="math">m</span> 个初始顺串作 <span class="math">k</span> 路归并，归并趟数为 ____；<span class="math">m<span class="rel">=</span><span class="upr">256</span></span>、<span class="math">k<span class="rel">=</span><span class="upr">4</span></span> 时是 ____ 趟。</li>
 <li>用置换选择排序处理 3000 条记录、工作区容纳 10 条，顺串数最少 ____ 个、最多 ____ 个。</li>
 <li>在含 7 个元素的有序表上二分检索，成功时的平均检索长度是 ____，失败时一律比较 ____ 次。</li>
-<li>装填因子 <span class="math">α<span class="rel">=</span><span class="upr">0.5</span></span> 时，线性探测<strong>失败</strong>检索的平均探查次数约为 ____。</li>
+<li>装填因子 <span class="math">α<span class="rel">=</span><span class="upr">0.5</span></span> 时，线性探测<strong>成功</strong>检索的平均探查次数约为 ____，<strong>失败</strong>检索约为 ____。</li>
 <li>一棵 3 阶 B 树（2-3 树）中，除根外每个结点的关键码个数范围是 ____。</li>
 <li><span class="math">n</span> 阶<strong>上三角</strong>矩阵按行优先压缩存入下标从 0 开始的数组，<span class="math">a<sub>i,j</sub></span>（<span class="math">i<span class="rel">≤</span>j</span>）的下标是 ____。</li>
 <li>（选择）下列排序算法中，<strong>最坏</strong>时间代价为 <span class="math">O(n&thinsp;<span class="upr">log</span>&thinsp;n)</span> 且<strong>稳定</strong>的是（　）。 A. 快速排序　B. 堆排序　C. 归并排序　D. Shell 排序</li>
@@ -2958,7 +2961,7 @@ Move(l, r, p)
 <li><span class="math">⌈<span class="upr">log</span><sub>k</sub>m⌉</span>；<strong>4</strong> 趟（<span class="math"><span class="upr">256</span><span class="rel">→</span><span class="upr">64</span><span class="rel">→</span><span class="upr">16</span><span class="rel">→</span><span class="upr">4</span><span class="rel">→</span><span class="upr">1</span></span>）</li>
 <li>最少 <strong>1</strong> 个，最多 <strong>300</strong> 个（<span class="math">⌈<span class="upr">3000</span>/<span class="upr">10</span>⌉</span>）</li>
 <li><span class="math"><span class="frac"><span class="num"><span class="upr">17</span></span><span class="den"><span class="upr">7</span></span></span></span>（<span class="math"><span class="frac"><span class="num"><span class="upr">1</span><span class="bin">×</span><span class="upr">1</span><span class="bin">+</span><span class="upr">2</span><span class="bin">×</span><span class="upr">2</span><span class="bin">+</span><span class="upr">3</span><span class="bin">×</span><span class="upr">4</span></span><span class="den"><span class="upr">7</span></span></span></span>）；失败一律 <strong>3</strong> 次 （<span class="math">n<span class="rel">=</span><span class="upr">7</span><span class="rel">=</span><span class="upr">2</span><sup><span class="upr">3</span></sup><span class="bin">−</span><span class="upr">1</span></span>，判定树是满二叉树，8 个外部结点都在第 3 层）</li>
-<li><span class="math"><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den">(<span class="upr">1</span><span class="bin">−</span><span class="upr">0.5</span>)<sup><span class="upr">2</span></sup></span></span>)<span class="rel">=</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="upr">4</span>)<span class="rel">=</span><span class="bold"><span class="upr">2.5</span></span></span></li>
+<li>成功 <span class="math"><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">1</span><span class="bin">−</span><span class="upr">0.5</span></span></span>)<span class="rel">=</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="upr">2</span>)<span class="rel">=</span><span class="bold"><span class="upr">1.5</span></span></span>；失败 <span class="math"><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den">(<span class="upr">1</span><span class="bin">−</span><span class="upr">0.5</span>)<sup><span class="upr">2</span></sup></span></span>)<span class="rel">=</span><span class="frac"><span class="num"><span class="upr">1</span></span><span class="den"><span class="upr">2</span></span></span>(<span class="upr">1</span><span class="bin">+</span><span class="upr">4</span>)<span class="rel">=</span><span class="bold"><span class="upr">2.5</span></span></span></li>
 <li><strong>1 到 2</strong> 个（子结点数 <span class="math">⌈<span class="upr">3</span>/<span class="upr">2</span>⌉<span class="rel">=</span><span class="upr">2</span></span> 到 3）</li>
 <li><span class="math"><span class="frac"><span class="num">i(<span class="upr">2</span>n<span class="bin">−</span>i<span class="bin">+</span><span class="upr">1</span>)</span><span class="den"><span class="upr">2</span></span></span><span class="bin">+</span>(j<span class="bin">−</span>i)</span> ——行优先存上三角时，第 <span class="math">k</span> 行（从 0 起）有 <span class="math">n<span class="bin">−</span>k</span> 个元素，前 <span class="math">i</span> 行共有 <span class="math">∑<sub>k<span class="rel">=</span><span class="upr">0</span></sub><sup>i<span class="bin">−</span><span class="upr">1</span></sup>(n<span class="bin">−</span>k)<span class="rel">=</span>in<span class="bin">−</span><span class="frac"><span class="num">i(i<span class="bin">−</span><span class="upr">1</span>)</span><span class="den"><span class="upr">2</span></span></span><span class="rel">=</span><span class="frac"><span class="num">i(<span class="upr">2</span>n<span class="bin">−</span>i<span class="bin">+</span><span class="upr">1</span>)</span><span class="den"><span class="upr">2</span></span></span></span> 个元素 （验算：<span class="math">i<span class="rel">=</span><span class="upr">1</span></span> 时应为第 0 行的 <span class="math">n</span> 个，<span class="math"><span class="frac"><span class="num"><span class="upr">1</span><span class="bin">⋅</span><span class="upr">2</span>n</span><span class="den"><span class="upr">2</span></span></span><span class="rel">=</span>n</span> ✓）；第 <span class="math">i</span> 行中 <span class="math">a<sub>i,j</sub></span> 前面还有 <span class="math">j<span class="bin">−</span>i</span> 个元素（从 <span class="math">a<sub>i,i</sub></span> 到 <span class="math">a<sub>i,j<span class="bin">−</span><span class="upr">1</span></sub></span>）。两项相加即得。</li>
 <li><strong>C</strong>。快速排序最坏 <span class="math">O(n<sup><span class="upr">2</span></sup>)</span> 且不稳定；堆排序最坏 <span class="math">O(n&thinsp;<span class="upr">log</span>&thinsp;n)</span> 但<strong>不稳定</strong>； Shell 既不稳定、最坏也不是 <span class="math">O(n&thinsp;<span class="upr">log</span>&thinsp;n)</span>。只有归并两条都满足——代价是 <span class="math">O(n)</span> 的辅助空间。</li>
@@ -3341,7 +3344,7 @@ Move(l, r, p)
 </tr>
 <tr>
 <td style="text-align:left">读盘 / 写盘</td>
-<td style="text-align:left">检索读 <span class="math"><span class="rel">≤</span>h</span>、<strong>写 0</strong>；插入读 <span class="math">h</span>、写 <span class="math"><span class="upr">2</span>s<span class="bin">+</span><span class="upr">1</span></span>（<span class="math">s</span> 为分裂层数）；删除借则写 3、合并 <span class="math">t</span> 层写 <span class="math">t<span class="rel">∼</span>t<span class="bin">+</span><span class="upr">3</span></span>（11-21）</td>
+<td style="text-align:left">检索读 <span class="math"><span class="rel">≤</span>h</span>、<strong>写 0</strong>；插入读 <span class="math">h</span>、写 <span class="math"><span class="upr">2</span>s<span class="bin">+</span><span class="upr">1</span></span>（<span class="math">s</span> 为分裂层数）；删除借则写 3、合并 <span class="math">t</span> 层写 <span class="math">t<span class="rel">∼</span>t<span class="bin">+</span><span class="upr">3</span></span>（被删码在叶中时）（11-21）</td>
 </tr>
 <tr>
 <td style="text-align:left">B 树删除</td>
