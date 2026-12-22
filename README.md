@@ -21,7 +21,7 @@
 | 题库 | 完整版（含答案与速查表） | 纯题目版 | 在线阅读 |
 | --- | --- | --- | --- |
 | [期中（第 1—6 章）](https://github.com/GMyhf/dsa-modernization/releases/tag/midterm-review-2026-12-15) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/midterm-review-2026-12-15/midterm-review.pdf) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/midterm-review-2026-12-15/midterm-review-questions-only.pdf) | [网页](https://gmyhf.github.io/dsa-modernization/midterm-review.html) |
-| [期末（第 7—12 章）](https://github.com/GMyhf/dsa-modernization/releases/tag/final-review-2026-12-15) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-15/final-review.pdf) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-15/final-review-questions-only.pdf) | [网页](https://gmyhf.github.io/dsa-modernization/final-review.html) |
+| [期末（第 7—12 章）](https://github.com/GMyhf/dsa-modernization/releases/tag/final-review-2026-12-22) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-22/final-review.pdf) | [PDF](https://github.com/GMyhf/dsa-modernization/releases/download/final-review-2026-12-22/final-review-questions-only.pdf) | [网页](https://gmyhf.github.io/dsa-modernization/final-review.html) |
 
 Release 里的 PDF 是发布时的版本，不随仓库自动更新；最新构建见 [`book/pdf/`](book/pdf/)。
 
@@ -30,7 +30,7 @@ Release 里的 PDF 是发布时的版本，不随仓库自动更新；最新构�
 ```
 台账   104 已现代化 / 1 退场 / 0 待办  = 105 条清单
 书稿   33 个文件（12 章正文 + 总目录 + 习题 + 期中/期末复习题库（期末另有纯题目版） + 勘误 + 插图 + 考场代码包，加 13 套课件），17 条规则通过
-成品   PDF（book/pdf/，852 页）、网页版（book/site/，双击 index.html 即可读）
+成品   PDF（book/pdf/，874 页）、网页版（book/site/，双击 index.html 即可读）
        与课件（book/slides/，416 页幻灯片；另出 12 份 .pptx）
 代码   35 个单元 × 4 种构建（g++ 与 clang++ 各跑 Debug+ASan/UBSan、Release-O2）
        其中 1 个单元另有 Python 实现，再跑 2 档（默认、-X dev -W error）
@@ -75,7 +75,7 @@ python3 tools/check_courseware.py      # courseware/ 那套讲义+课件+视频�
 ```
 
 网页版在线可读：**<https://gmyhf.github.io/dsa-modernization/>**，
-首页顶上有整本 PDF 的下载卡片（852 页 / 8.4 MB，卡片上的数字由构建器读文件得出，不是手写的）。
+首页顶上有整本 PDF 的下载卡片（874 页 / 8.5 MB，卡片上的数字由构建器读文件得出，不是手写的）。
 本地读就双击 `book/site/index.html`，或 `python3 -m http.server -d book` 后打开
 `http://localhost:8000/site/`。它是 `book/*.md` 的产物，闸门里有一条
 `build_site.py --check` 盯着两者不许脱节。

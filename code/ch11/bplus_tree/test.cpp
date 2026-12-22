@@ -159,6 +159,42 @@ void test_final_review_11_17() {
     check(tree.validate(), "期末 11-17 结构合法");
 }
 
+void test_final_review_11_25() {
+    // 期末复习题库 11-25：4 阶 B+ 树连插四次，逐步核对树形与读写盘次数。
+    BPlusTree tree = BPlusTree::assemble(
+        4,
+        {rows({3, 8}), rows({12, 15, 19, 24}), rows({30, 33}), rows({38, 41, 46, 50}),
+         rows({57, 60}), rows({66, 71, 75})},
+        {{4, 2}, {2}});
+    struct Step {
+        int key;
+        std::size_t writes;
+        const char* shape;
+    };
+    const Step steps[] = {
+        {35, 5,
+         "[33,50,75] / [8,24,33] [41,50] [60,75] / "
+         "[3,8] [12,15,19,24] [30,33] [35,38,41] [46,50] [57,60] [66,71,75]"},
+        {80, 3,
+         "[33,50,80] / [8,24,33] [41,50] [60,80] / "
+         "[3,8] [12,15,19,24] [30,33] [35,38,41] [46,50] [57,60] [66,71,75,80]"},
+        {21, 3,
+         "[33,50,80] / [8,19,24,33] [41,50] [60,80] / "
+         "[3,8] [12,15,19] [21,24] [30,33] [35,38,41] [46,50] [57,60] [66,71,75,80]"},
+        {44, 1,
+         "[33,50,80] / [8,19,24,33] [41,50] [60,80] / "
+         "[3,8] [12,15,19] [21,24] [30,33] [35,38,41] [44,46,50] [57,60] [66,71,75,80]"},
+    };
+    for (const Step& step : steps) {
+        tree.reset_counters();
+        tree.insert(step.key, "r");
+        check(tree.to_string() == step.shape, "期末 11-25 每一步的树形");
+        check(tree.page_reads() == 3, "期末 11-25 读盘等于树高");
+        check(tree.page_writes() == step.writes, "期末 11-25 写盘：2s+1，或沿最大码改到根");
+        check(tree.validate(), "期末 11-25 结构合法");
+    }
+}
+
 void test_split_keeps_the_larger_half_on_the_left() {
     // m+1 是奇数时（m 为偶数）两半不一样大：左半 ⌈(m+1)/2⌉ 项，右半其余，两半都不低于 ⌈m/2⌉。
     BPlusTree tree(4);
@@ -369,6 +405,7 @@ int main() {
     test_erase_75_reproduces_fig_11_11();
     test_mixed_tree_fig_11_12_to_11_14();
     test_final_review_11_17();
+    test_final_review_11_25();
     test_split_keeps_the_larger_half_on_the_left();
     test_root_collapse_frees_the_old_root();
     test_new_maximum_updates_the_right_spine();
