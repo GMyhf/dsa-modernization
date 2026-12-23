@@ -1,0 +1,514 @@
+{
+  "voice": "zh-CN-YunyangNeural",
+  "rate": "+0%",
+  "total": "38:12",
+  "source_pptx_sha256": "ed3dd0b74cea02938a265f6b7b2304c6c06ea55704ebe04e83503d3c3fb4cf6c",
+  "source_script_sha256": "378ad084da1e0fd1226b486e78ba93d89654f89c241fdbd058e1c275520f0f07",
+  "cues": 569,
+  "sections": [
+    {
+      "page": 1,
+      "title": "封面",
+      "start": "00:00",
+      "end": "00:27",
+      "seconds": 26.7,
+      "chars": 135
+    },
+    {
+      "page": 2,
+      "title": "试卷结构",
+      "start": "00:27",
+      "end": "01:08",
+      "seconds": 41.6,
+      "chars": 193
+    },
+    {
+      "page": 3,
+      "title": "第一大题",
+      "start": "01:08",
+      "end": "01:16",
+      "seconds": 7.4,
+      "chars": 27
+    },
+    {
+      "page": 4,
+      "title": "一.1 题面",
+      "start": "01:16",
+      "end": "01:45",
+      "seconds": 29.0,
+      "chars": 135
+    },
+    {
+      "page": 5,
+      "title": "一.1 解答",
+      "start": "01:45",
+      "end": "02:26",
+      "seconds": 41.6,
+      "chars": 212
+    },
+    {
+      "page": 6,
+      "title": "一.2 题面",
+      "start": "02:26",
+      "end": "03:03",
+      "seconds": 36.5,
+      "chars": 205
+    },
+    {
+      "page": 7,
+      "title": "一.2 选项 B",
+      "start": "03:03",
+      "end": "03:52",
+      "seconds": 49.4,
+      "chars": 259
+    },
+    {
+      "page": 8,
+      "title": "一.2 选项 A、C、D",
+      "start": "03:52",
+      "end": "04:49",
+      "seconds": 56.7,
+      "chars": 302
+    },
+    {
+      "page": 9,
+      "title": "一.3 分组",
+      "start": "04:49",
+      "end": "05:27",
+      "seconds": 38.0,
+      "chars": 169
+    },
+    {
+      "page": 10,
+      "title": "一.3 解答",
+      "start": "05:27",
+      "end": "06:09",
+      "seconds": 42.4,
+      "chars": 193
+    },
+    {
+      "page": 11,
+      "title": "一.4 稳定性",
+      "start": "06:09",
+      "end": "06:54",
+      "seconds": 44.9,
+      "chars": 210
+    },
+    {
+      "page": 12,
+      "title": "一.5 题面",
+      "start": "06:54",
+      "end": "07:29",
+      "seconds": 34.9,
+      "chars": 167
+    },
+    {
+      "page": 13,
+      "title": "一.5 解答",
+      "start": "07:29",
+      "end": "08:13",
+      "seconds": 43.4,
+      "chars": 202
+    },
+    {
+      "page": 14,
+      "title": "一.6 二级索引",
+      "start": "08:13",
+      "end": "08:53",
+      "seconds": 40.6,
+      "chars": 195
+    },
+    {
+      "page": 15,
+      "title": "一.7 对称矩阵",
+      "start": "08:53",
+      "end": "09:47",
+      "seconds": 53.9,
+      "chars": 274
+    },
+    {
+      "page": 16,
+      "title": "第一大题答案",
+      "start": "09:47",
+      "end": "10:03",
+      "seconds": 16.3,
+      "chars": 79
+    },
+    {
+      "page": 17,
+      "title": "第二大题",
+      "start": "10:03",
+      "end": "10:11",
+      "seconds": 7.9,
+      "chars": 31
+    },
+    {
+      "page": 18,
+      "title": "二.1 题面",
+      "start": "10:11",
+      "end": "10:51",
+      "seconds": 39.7,
+      "chars": 200
+    },
+    {
+      "page": 19,
+      "title": "二.1 搜索过程",
+      "start": "10:51",
+      "end": "11:26",
+      "seconds": 34.7,
+      "chars": 157
+    },
+    {
+      "page": 20,
+      "title": "二.1 树与区间",
+      "start": "11:26",
+      "end": "12:07",
+      "seconds": 41.0,
+      "chars": 179
+    },
+    {
+      "page": 21,
+      "title": "二.1 充分条件",
+      "start": "12:07",
+      "end": "12:55",
+      "seconds": 48.1,
+      "chars": 250
+    },
+    {
+      "page": 22,
+      "title": "二.2 题面",
+      "start": "12:55",
+      "end": "13:29",
+      "seconds": 34.2,
+      "chars": 166
+    },
+    {
+      "page": 23,
+      "title": "二.2 选择排序",
+      "start": "13:29",
+      "end": "14:14",
+      "seconds": 44.8,
+      "chars": 222
+    },
+    {
+      "page": 24,
+      "title": "二.2 锦标赛排序",
+      "start": "14:14",
+      "end": "15:01",
+      "seconds": 47.0,
+      "chars": 227
+    },
+    {
+      "page": 25,
+      "title": "二.2 堆",
+      "start": "15:01",
+      "end": "15:47",
+      "seconds": 46.4,
+      "chars": 227
+    },
+    {
+      "page": 26,
+      "title": "二.3 散列函数",
+      "start": "15:47",
+      "end": "16:27",
+      "seconds": 39.8,
+      "chars": 181
+    },
+    {
+      "page": 27,
+      "title": "二.3 建表",
+      "start": "16:27",
+      "end": "17:08",
+      "seconds": 40.7,
+      "chars": 179
+    },
+    {
+      "page": 28,
+      "title": "二.3 查找失败",
+      "start": "17:08",
+      "end": "17:48",
+      "seconds": 40.2,
+      "chars": 174
+    },
+    {
+      "page": 29,
+      "title": "二.3 分母",
+      "start": "17:48",
+      "end": "18:15",
+      "seconds": 27.0,
+      "chars": 133
+    },
+    {
+      "page": 30,
+      "title": "二.4 思路",
+      "start": "18:15",
+      "end": "18:59",
+      "seconds": 44.0,
+      "chars": 222
+    },
+    {
+      "page": 31,
+      "title": "二.4 最多",
+      "start": "18:59",
+      "end": "19:39",
+      "seconds": 40.1,
+      "chars": 197
+    },
+    {
+      "page": 32,
+      "title": "二.4 最少",
+      "start": "19:39",
+      "end": "20:18",
+      "seconds": 38.7,
+      "chars": 194
+    },
+    {
+      "page": 33,
+      "title": "二.5 规则",
+      "start": "20:18",
+      "end": "21:11",
+      "seconds": 53.6,
+      "chars": 238
+    },
+    {
+      "page": 34,
+      "title": "二.5 插入 13 和 11",
+      "start": "21:11",
+      "end": "21:27",
+      "seconds": 15.8,
+      "chars": 67
+    },
+    {
+      "page": 35,
+      "title": "二.5 插入 3",
+      "start": "21:27",
+      "end": "21:48",
+      "seconds": 20.6,
+      "chars": 92
+    },
+    {
+      "page": 36,
+      "title": "二.5 插入 7",
+      "start": "21:48",
+      "end": "22:13",
+      "seconds": 25.2,
+      "chars": 112
+    },
+    {
+      "page": 37,
+      "title": "二.5 插入 5",
+      "start": "22:13",
+      "end": "22:42",
+      "seconds": 28.8,
+      "chars": 134
+    },
+    {
+      "page": 38,
+      "title": "二.5 插入 2",
+      "start": "22:42",
+      "end": "23:01",
+      "seconds": 19.0,
+      "chars": 86
+    },
+    {
+      "page": 39,
+      "title": "二.5 插入 10",
+      "start": "23:01",
+      "end": "23:12",
+      "seconds": 11.2,
+      "chars": 43
+    },
+    {
+      "page": 40,
+      "title": "二.5 插入 9",
+      "start": "23:12",
+      "end": "23:47",
+      "seconds": 34.9,
+      "chars": 157
+    },
+    {
+      "page": 41,
+      "title": "二.6 题面",
+      "start": "23:47",
+      "end": "24:21",
+      "seconds": 33.9,
+      "chars": 161
+    },
+    {
+      "page": 42,
+      "title": "二.6 插入 2",
+      "start": "24:21",
+      "end": "24:49",
+      "seconds": 28.1,
+      "chars": 124
+    },
+    {
+      "page": 43,
+      "title": "二.6 插入 11",
+      "start": "24:49",
+      "end": "25:25",
+      "seconds": 35.9,
+      "chars": 164
+    },
+    {
+      "page": 44,
+      "title": "二.7 图形表示",
+      "start": "25:25",
+      "end": "26:06",
+      "seconds": 41.7,
+      "chars": 202
+    },
+    {
+      "page": 45,
+      "title": "二.7 取出 d",
+      "start": "26:06",
+      "end": "26:47",
+      "seconds": 40.6,
+      "chars": 228
+    },
+    {
+      "page": 46,
+      "title": "第三大题",
+      "start": "26:47",
+      "end": "26:52",
+      "seconds": 5.3,
+      "chars": 17
+    },
+    {
+      "page": 47,
+      "title": "三 题面",
+      "start": "26:52",
+      "end": "27:29",
+      "seconds": 37.2,
+      "chars": 177
+    },
+    {
+      "page": 48,
+      "title": "三 逆序对",
+      "start": "27:29",
+      "end": "28:13",
+      "seconds": 43.6,
+      "chars": 210
+    },
+    {
+      "page": 49,
+      "title": "三 合并",
+      "start": "28:13",
+      "end": "28:56",
+      "seconds": 42.5,
+      "chars": 209
+    },
+    {
+      "page": 50,
+      "title": "三 答案",
+      "start": "28:56",
+      "end": "29:28",
+      "seconds": 32.2,
+      "chars": 163
+    },
+    {
+      "page": 51,
+      "title": "三 等号",
+      "start": "29:28",
+      "end": "30:16",
+      "seconds": 48.2,
+      "chars": 252
+    },
+    {
+      "page": 52,
+      "title": "第四大题",
+      "start": "30:16",
+      "end": "30:32",
+      "seconds": 16.4,
+      "chars": 72
+    },
+    {
+      "page": 53,
+      "title": "四.1 题面",
+      "start": "30:32",
+      "end": "31:10",
+      "seconds": 37.8,
+      "chars": 199
+    },
+    {
+      "page": 54,
+      "title": "四.1 思路",
+      "start": "31:10",
+      "end": "31:51",
+      "seconds": 40.8,
+      "chars": 203
+    },
+    {
+      "page": 55,
+      "title": "四.1 伪代码",
+      "start": "31:51",
+      "end": "32:32",
+      "seconds": 41.1,
+      "chars": 188
+    },
+    {
+      "page": 56,
+      "title": "四.1 分析",
+      "start": "32:32",
+      "end": "33:16",
+      "seconds": 43.5,
+      "chars": 224
+    },
+    {
+      "page": 57,
+      "title": "四.2 题面",
+      "start": "33:16",
+      "end": "33:56",
+      "seconds": 40.5,
+      "chars": 214
+    },
+    {
+      "page": 58,
+      "title": "四.2 隔离区间",
+      "start": "33:56",
+      "end": "34:42",
+      "seconds": 45.5,
+      "chars": 238
+    },
+    {
+      "page": 59,
+      "title": "四.2 数据域",
+      "start": "34:42",
+      "end": "35:25",
+      "seconds": 43.7,
+      "chars": 221
+    },
+    {
+      "page": 60,
+      "title": "四.2 伪代码一",
+      "start": "35:25",
+      "end": "36:10",
+      "seconds": 44.2,
+      "chars": 227
+    },
+    {
+      "page": 61,
+      "title": "四.2 伪代码二",
+      "start": "36:10",
+      "end": "36:49",
+      "seconds": 39.8,
+      "chars": 202
+    },
+    {
+      "page": 62,
+      "title": "四.2 复杂度与易错点",
+      "start": "36:49",
+      "end": "37:26",
+      "seconds": 36.3,
+      "chars": 179
+    },
+    {
+      "page": 63,
+      "title": "全卷回顾",
+      "start": "37:26",
+      "end": "38:12",
+      "seconds": 46.9,
+      "chars": 223
+    }
+  ]
+}

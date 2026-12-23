@@ -289,5 +289,75 @@ class AudioCacheTests(unittest.TestCase):
         self.assertEqual(self.calls, [], '非空缓存应直接复用')
 
 
+class ExamUnitTests(unittest.TestCase):
+    """期末卷单元（T-098）：逐句字幕、讲义时间索引、矢量图摘要。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_long_cue_is_split_without_losing_text_or_time(self):
+        sentence = '第一组数据排好以后放回原来的位置，第二组数据也照这样处理，最后把四组合起来，就得到这一趟的结果。'
+        srt = self.root / 'a.srt'
+        srt.write_text(f'1\n00:00:01,000 --> 00:00:09,000\n{sentence}\n', encoding='utf-8')
+        cues = verify.make_video.read_cues(srt)
+        self.assertGreater(len(cues), 1)
+        self.assertTrue(all(len(c[2]) <= verify.make_video.CUE_MAX for c in cues))
+        strip = str.maketrans('', '', '，。')
+        self.assertEqual(''.join(c[2] for c in cues).translate(strip), sentence.translate(strip))
+        self.assertAlmostEqual(cues[0][0], 1.0)
+        self.assertAlmostEqual(cues[-1][1], 9.0)
+        for a, b in zip(cues, cues[1:]):
+            self.assertAlmostEqual(a[1], b[0])
+
+    def test_overlapping_cues_are_trimmed(self):
+        srt = self.root / 'b.srt'
+        srt.write_text('1\n00:00:00,100 --> 00:00:01,425\n同学们好。\n\n'
+                       '2\n00:00:01,375 --> 00:00:02,000\n这一讲。\n', encoding='utf-8')
+        self.assertEqual(verify.make_video.read_cues(srt), [(0.1, 1.375, '同学们好'), (1.375, 2.0, '这一讲')])
+
+    def test_preview_keeps_the_subtitle_track(self):
+        """第一次转出来的轻量版没有字幕，讲义却写着有（T-098）。"""
+        with patch.object(verify.make_video, 'run') as run:
+            verify.make_video.make_preview(self.root / 'a.mp4', self.root / 'b.mp4')
+        self.assertIn('0:s?', run.call_args.args[0])
+
+    def test_index_groups_pages_of_one_question(self):
+        rows = [dict(page=i, title=t, start=s) for i, (t, s) in enumerate(
+            [('封面', '00:00'), ('二.5 规则', '00:30'), ('二.5 插入 9', '01:10'), ('二.6 题面', '02:00'), ('一.4 与一.5', '03:00')], 1)]
+        block = verify.make_video.index_block(rows)
+        self.assertIn('| 00:30 | 二.5 | 2–3 |', block)
+        self.assertIn('| 02:00 | 二.6 | 4 |', block)
+        self.assertIn('| 03:00 | 一.4 与一.5 | 5 |', block)
+        self.assertNotIn('01:10', block)
+
+    def test_index_rewrite_is_repeatable_and_keeps_the_prose(self):
+        mv = verify.make_video
+        md = self.root / 'x.md'
+        md.write_text(f'前文\n{mv.INDEX_BEGIN}\n{mv.INDEX_END}\n后文\n', encoding='utf-8')
+        rows = [dict(page=1, title='封面', start='00:00')]
+        mv.write_index(md, rows)
+        once = md.read_text(encoding='utf-8')
+        mv.write_index(md, rows)
+        self.assertEqual(md.read_text(encoding='utf-8'), once)
+        self.assertTrue(once.startswith('前文\n') and once.endswith('\n后文\n'))
+        md.write_text('没有标记', encoding='utf-8')
+        with self.assertRaises(SystemExit):
+            mv.write_index(md, rows)
+
+    def test_recolored_figure_node_changes_the_digest(self):
+        """红黑树换个颜色，文字和位置都没变；摘要若不变，视频就会停在旧颜色上。"""
+        import figure as F
+        meta = dict(title='T', subtitle='S', footer='F', info='I')
+
+        def digest(tree):
+            out = self.root / 'f.pptx'
+            verify.deck.build(meta, [('fig', '图', F.tree(tree), [], '说明', 1.8)], str(out))
+            return verify.make_video.pptx_digest(out)
+        self.assertEqual(digest(F.K(1, F.R(0))), digest(F.K(1, F.R(0))))
+        self.assertNotEqual(digest(F.K(1, F.R(0))), digest(F.K(1, F.K(0))))
+
+
 if __name__ == '__main__':
     unittest.main()

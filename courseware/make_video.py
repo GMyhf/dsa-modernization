@@ -7,6 +7,7 @@
     python3 make_video.py 01 --audio-only   # 只跑 TTS，看看总时长够不够一节课
     python3 make_video.py 01 --check        # 只校验产物是否最新（闸门用）
     python3 make_video.py 01 --preview      # 从成品转一份 720p 轻量版，便于传阅
+    python3 make_video.py exam2021          # 期末卷讲解：同一流程，另带逐句字幕
 
 画面**从当前 .pptx 现导**（LibreOffice → PDF → PNG），不依赖任何预先存在的图片，
 所以视频永远和课件同版。旁白来自 content/chNN_narration.md，一节对应一页。
@@ -14,7 +15,7 @@
 产物:
     DSA_CHNN_*.mp4                 成品（1080p）
     video/chNN-preview.mp4         轻量版（720p 单声道，--preview 才生成）
-    video/chNN.srt                 字幕（每页一条）
+    video/chNN.srt                 字幕（章：每页一条；期末卷：逐句，并内嵌进 mp4）
     video/chNN.timeline.json       时间轴 + 两个来源文件的 sha256
     content/chNN_narration.md      文末「时间控制表」按实测时长重写
 
@@ -37,6 +38,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +51,9 @@ RATE = os.environ.get('TTS_RATE', '+0%')
 
 HEAD = 0.4      # 每页开始前的静默
 TAIL = 1.0      # 每页读完后的静默留白
+TTS_JOBS = 4    # 同时合成几页旁白；再多容易被服务端限流
+CLIP_JOBS = 4   # 同时编码几个片段
+CLIP_THREADS = 3  # 每个片段的编码线程；不限的话 x264 按核数开满，几路并行时负载冲到核数的好几倍
 BG = '0x12395B'  # 画面补边色，取 deck.py 的主色 NAVY
 
 SECTION = re.compile(r'^## P(\d+)｜(.+?)\s*$', re.M)
@@ -75,6 +80,7 @@ def pptx_digest(path):
     每个 run 的字号/加粗/字体，表格逐格文字，以及图片的内容哈希。
     渲染出来长得一样，摘要就一样。
     """
+    from lxml import etree                    # python-pptx 自带的依赖
     from pptx import Presentation
     h = hashlib.sha256()
     for slide in Presentation(str(path)).slides:
@@ -82,6 +88,9 @@ def pptx_digest(path):
         for shape in slide.shapes:
             h.update(('|%s,%s,%s,%s,%s' % (shape.shape_type, shape.left, shape.top,
                                            shape.width, shape.height)).encode())
+            if shape.name.startswith('fig-'):
+                # 'fig' 页的图形：颜色、线型、连线走向都是内容，位置尺寸不够区分
+                h.update(etree.tostring(shape._element))
             if shape.shape_type == 13:            # PICTURE
                 h.update(shape.image.blob)
             frames = []
@@ -164,38 +173,75 @@ def cached_audio_ok(mp3):
     return mp3.exists() and mp3.stat().st_size > 0
 
 
-def synth(sections, audio_dir):
+def synth_one(s, audio_dir, subs):
+    """合成一页旁白（命中缓存就复用）；subs=True 时一并取回逐句时间戳。"""
+    pid = '%02d' % s['page']
+    spoken = norm_for_tts(s['text'])
+    key = hashlib.sha256(
+        ('%s|%s|%s' % (VOICE, RATE, spoken)).encode('utf-8')).hexdigest()[:16]
+    mp3 = audio_dir / f'n-{pid}-{key}.mp3'
+    sub = mp3.with_suffix('.srt')
+    mark = ''
+    if not cached_audio_ok(mp3) or (subs and not cached_audio_ok(sub)):
+        # 同一页的旧音频（讲稿改过）与上次中断留下的半成品清掉，别越攒越多
+        for stale in audio_dir.glob(f'n-{pid}-*'):
+            stale.unlink()
+        # 先写临时文件，确认非空、能读出时长再改名：TTS 中途失败（例如服务端 403）
+        # 会留下 0 字节文件，直接写成正式名的话，下次就被当成缓存命中，卡在 ffprobe 上。
+        part = mp3.with_name(mp3.name + '.part')
+        cmd = ['edge-tts', '--voice', VOICE, '--rate', RATE,
+               '--text', spoken, '--write-media', part]
+        run(cmd + (['--write-subtitles', sub] if subs else []))
+        if not part.exists() or part.stat().st_size == 0:
+            part.unlink(missing_ok=True)
+            sys.exit(f'P{pid} 的 TTS 没有产出音频（0 字节），未写入缓存')
+        duration(part)                  # 读不出时长就在这里退出，不会改名成缓存
+        part.replace(mp3)
+        mark = ' 新'
+    d = duration(mp3)
+    return dict(page=s['page'], title=s['title'], chars=len(s['text']),
+                speech=d, clip=HEAD + d + TAIL, audio=str(mp3),
+                cues=read_cues(sub) if subs else None), mark
+
+
+def synth(sections, audio_dir, subs=False):
     audio_dir.mkdir(parents=True, exist_ok=True)
     meta = []
-    for s in sections:
-        pid = '%02d' % s['page']
-        spoken = norm_for_tts(s['text'])
-        key = hashlib.sha256(
-            ('%s|%s|%s' % (VOICE, RATE, spoken)).encode('utf-8')).hexdigest()[:16]
-        mp3 = audio_dir / f'n-{pid}-{key}.mp3'
-        if not cached_audio_ok(mp3):
-            # 同一页的旧音频（讲稿改过）与上次中断留下的半成品清掉，别越攒越多
-            for stale in [*audio_dir.glob(f'n-{pid}-*.mp3'), *audio_dir.glob(f'n-{pid}-*.part')]:
-                stale.unlink()
-            # 先写临时文件，确认非空、能读出时长再改名：TTS 中途失败（例如服务端 403）
-            # 会留下 0 字节文件，直接写成正式名的话，下次就被当成缓存命中，卡在 ffprobe 上。
-            part = mp3.with_name(mp3.name + '.part')
-            run(['edge-tts', '--voice', VOICE, '--rate', RATE,
-                 '--text', spoken, '--write-media', part])
-            if not part.exists() or part.stat().st_size == 0:
-                part.unlink(missing_ok=True)
-                sys.exit(f'P{pid} 的 TTS 没有产出音频（0 字节），未写入缓存')
-            duration(part)                  # 读不出时长就在这里退出，不会改名成缓存
-            part.replace(mp3)
-            mark = ' 新'
-        else:
-            mark = ''
-        d = duration(mp3)
-        meta.append(dict(page=s['page'], title=s['title'], chars=len(s['text']),
-                         speech=d, clip=HEAD + d + TAIL, audio=str(mp3)))
-        print('P%s %-28s %4d字  语音%6.1fs  片段%6.1fs%s'
-              % (pid, s['title'][:28], len(s['text']), d, HEAD + d + TAIL, mark))
+    with ThreadPoolExecutor(max_workers=TTS_JOBS) as pool:
+        for m, mark in pool.map(lambda s: synth_one(s, audio_dir, subs), sections):
+            meta.append(m)
+            print('P%02d %-28s %4d字  语音%6.1fs  片段%6.1fs%s'
+                  % (m['page'], m['title'][:28], m['chars'], m['speech'], m['clip'], mark))
     return meta
+
+
+CUE_MAX = 34      # 一条字幕最多多少字；再长就在标点处拆开
+
+
+def read_cues(path):
+    """读 edge-tts 写的逐句字幕，返回 [(起, 止, 文字)]；过长的句子按字数比例拆开。"""
+    cues = []
+    for block in path.read_text(encoding='utf-8').strip().split('\n\n'):
+        lines = block.strip().split('\n')
+        if len(lines) < 3:
+            continue
+        t0, t1 = [sum(float(v) * k for v, k in zip(x.strip().replace(',', '.').split(':'),
+                                                   (3600, 60, 1)))
+                  for x in lines[1].split('-->')]
+        text = ''.join(lines[2:]).strip()
+        chunks = ['']
+        for piece in re.findall(r'[^，；：、,;]+[，；：、,;]?', text):
+            if chunks[-1] and len(chunks[-1]) + len(piece) > CUE_MAX:
+                chunks.append('')
+            chunks[-1] += piece
+        total, at = sum(map(len, chunks)) or 1, 0
+        for c in chunks:
+            cues.append((t0 + (t1 - t0) * at / total,
+                         t0 + (t1 - t0) * (at + len(c)) / total, c.rstrip('，；：、。')))
+            at += len(c)
+    # 服务端给的句子首尾会叠几十毫秒，叠着的字幕在播放器里会闪成两行
+    return [(a, min(b, nxt[0]), text)
+            for (a, b, text), nxt in zip(cues, cues[1:] + [(float('inf'),)])]
 
 
 # ---------------------------------------------------------------- 画面
@@ -225,11 +271,12 @@ def export_frames(pptx, outdir):
 # ---------------------------------------------------------------- 合成
 def build_clips(meta, frames, clips):
     clips.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for m in meta:
+
+    def one(m):
         pid = '%02d' % m['page']
         clip = clips / f'c-{pid}.mp4'
-        run(['ffmpeg', '-y', '-loop', '1', '-framerate', '30',
+        run(['ffmpeg', '-y', '-filter_complex_threads', '1',
+             '-loop', '1', '-framerate', '30',
              '-i', frames / f'slide-{pid}.png', '-i', m['audio'],
              '-filter_complex',
              '[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,'
@@ -238,21 +285,27 @@ def build_clips(meta, frames, clips):
              % (int(HEAD * 1000), int(HEAD * 1000), m['clip']),
              '-map', '[v]', '-map', '[a]', '-t', '%.3f' % m['clip'],
              '-c:v', 'libx264', '-preset', 'medium', '-crf', '23',
-             '-pix_fmt', 'yuv420p',
+             '-threads', str(CLIP_THREADS), '-pix_fmt', 'yuv420p',
              '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '128k',
              '-movflags', '+faststart', clip])
-        paths.append(clip)
-        print('clip', pid, 'ok')
+        return clip
+
+    with ThreadPoolExecutor(max_workers=CLIP_JOBS) as pool:
+        paths = list(pool.map(one, meta))
+    print('片段：%d 个' % len(paths))
     return paths
 
 
-def concat(paths, out):
+def concat(paths, out, srt=None):
     lst = WORK / 'concat.txt'
     lst.write_text('\n'.join("file '%s'" % p for p in paths) + '\n',
                    encoding='utf-8')
     # 响度归一化并进这一步：TTS 原始输出偏轻，教室放映听不清。
     # 手工补做的步骤不可复现，重录一次就丢 —— 必须写在脚本里。
-    run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', lst,
+    # 逐句字幕除了单独的 .srt，再以软字幕轨封进 mp4，播放器里可开可关
+    extra = ['-i', srt, '-map', '0:v', '-map', '0:a', '-map', '1:s',
+             '-c:s', 'mov_text', '-metadata:s:s:0', 'language=chi'] if srt else []
+    run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', lst, *extra,
          '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0',
          '-pix_fmt', 'yuv420p', '-r', '30', '-fps_mode', 'cfr', '-crf', '23',
          '-video_track_timescale', '90000',
@@ -270,7 +323,9 @@ def make_preview(src, dst):
     画质档位有意选得保守 —— 它只用来看清讲了什么，正式放映用成品。
     """
     dst.parent.mkdir(parents=True, exist_ok=True)
+    # 0:s? —— 期末卷的成品带软字幕轨，要一并带过来；各章没有，问号表示没有也不算错
     run(['ffmpeg', '-y', '-i', src,
+         '-map', '0:v', '-map', '0:a', '-map', '0:s?', '-c:s', 'mov_text',
          '-vf', 'scale=1280:720:flags=lanczos',
          '-c:v', 'libx264', '-preset', 'medium', '-crf', '28',
          '-pix_fmt', 'yuv420p', '-r', '30', '-fps_mode', 'cfr',
@@ -280,7 +335,17 @@ def make_preview(src, dst):
 
 # ---------------------------------------------------------------- 产出
 def write_srt(meta, path):
+    """有逐句时间戳就逐句写，否则每页一条（页号｜标题）。返回条数。"""
     path.parent.mkdir(parents=True, exist_ok=True)
+    if meta and meta[0].get('cues') is not None:
+        out, t = [], 0.0
+        for m in meta:
+            for a, b, text in m['cues']:
+                out.append('%d\n%s --> %s\n%s\n'
+                           % (len(out) + 1, srt_ts(t + HEAD + a), srt_ts(t + HEAD + b), text))
+            t += m['clip']
+        path.write_text('\n'.join(out), encoding='utf-8')
+        return len(out)
     lines, t = [], 0.0
     for i, m in enumerate(meta, start=1):
         lines.append('%d\n%s --> %s\nP%d｜%s\n'
@@ -288,9 +353,10 @@ def write_srt(meta, path):
                         m['page'], m['title']))
         t += m['clip']
     path.write_text('\n'.join(lines), encoding='utf-8')
+    return len(lines)
 
 
-def write_timeline(meta, path, pptx_sha, script_sha, total):
+def write_timeline(meta, path, pptx_sha, script_sha, total, cues=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     t, rows = 0.0, []
     for m in meta:
@@ -301,7 +367,39 @@ def write_timeline(meta, path, pptx_sha, script_sha, total):
     path.write_text(json.dumps(
         dict(voice=VOICE, rate=RATE, total=fmt(total),
              source_pptx_sha256=pptx_sha, source_script_sha256=script_sha,
+             **({'cues': cues} if cues is not None else {}),
              sections=rows), ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+INDEX_BEGIN = '<!-- 时间索引:开始（由 make_video.py 按实测时长重写，不要手改） -->'
+INDEX_END = '<!-- 时间索引:结束 -->'
+
+
+def index_block(sections):
+    """期末卷讲义里的「视频时间索引」：同一小题的连续几页并成一行。
+
+    讲稿标题的头一个词就是题号（「二.5 插入 9」→ 二.5；一页两题的「一.4 与一.5」整个保留），没有空格的整个当标题。
+    """
+    groups = []
+    for s in sections:
+        key = re.match(r'\S+(?: 与\S+)?', s['title']).group()
+        if groups and groups[-1][0] == key:
+            groups[-1][3] = s['page']
+        else:
+            groups.append([key, s['start'], s['page'], s['page']])
+    rows = ['| 时间 | 题目 | 课件页 |', '| ---: | --- | --- |']
+    for key, start, a, b in groups:
+        rows.append('| %s | %s | %s |' % (start, key, a if a == b else '%d–%d' % (a, b)))
+    return '\n'.join([INDEX_BEGIN, ''] + rows + ['', INDEX_END])
+
+
+def write_index(lecture, sections):
+    text = lecture.read_text(encoding='utf-8')
+    head, _, rest = text.partition(INDEX_BEGIN)
+    _, end, tail = rest.partition(INDEX_END)
+    if not end:
+        sys.exit(f'{lecture.name} 里没有时间索引的起止标记')
+    lecture.write_text(head + index_block(sections) + tail, encoding='utf-8')
 
 
 TIMETABLE_HEAD = '## 附：时间控制表'
@@ -364,13 +462,13 @@ def load_pending(path=None):
         ch = str(item.get('chapter', '')).zfill(2)
         missing = [f for f in PENDING_FIELDS if not str(item.get(f, '')).strip()]
         if missing:
-            problems.append(f'{path.name} 第{ch}章的登记缺 {"、".join(missing)}')
+            problems.append(f'{path.name} {build_all.label(ch)}的登记缺 {"、".join(missing)}')
             continue
-        if ch not in build_all.CHAPTERS:
-            problems.append(f'{path.name} 登记了不存在的第{ch}章')
+        if ch not in build_all.UNITS:
+            problems.append(f'{path.name} 登记了不存在的{build_all.label(ch)}')
             continue
         if ch in entries:
-            problems.append(f'{path.name} 第{ch}章登记了两次')
+            problems.append(f'{path.name} {build_all.label(ch)}登记了两次')
             continue
         entries[ch] = item
     return entries, problems
@@ -415,22 +513,22 @@ def check_split(chapter, pptx, script, mp4, timeline):
     try:
         tl = json.loads(timeline.read_text(encoding='utf-8'))
     except json.JSONDecodeError as e:
-        return [f'第{chapter}章时间轴不是合法 JSON：{e}'], stale, hints
+        return [f'{build_all.label(chapter)}时间轴不是合法 JSON：{e}'], stale, hints
     missing = [k for k in ('source_pptx_sha256', 'source_script_sha256', 'sections')
                if not isinstance(tl, dict) or k not in tl]
     if missing or not isinstance(tl.get('sections'), list):
-        return [f'第{chapter}章时间轴缺字段：{"、".join(missing) or "sections 不是列表"}'], stale, hints
+        return [f'{build_all.label(chapter)}时间轴缺字段：{"、".join(missing) or "sections 不是列表"}'], stale, hints
     if tl['source_pptx_sha256'] != pptx_digest(pptx):
-        stale.append(f'第{chapter}章视频过期：课件改过而视频没重建')
+        stale.append(f'{build_all.label(chapter)}视频过期：课件改过而视频没重建')
     if tl['source_script_sha256'] != script_digest(script):
-        stale.append(f'第{chapter}章视频过期：讲稿改过而视频没重建')
+        stale.append(f'{build_all.label(chapter)}视频过期：讲稿改过而视频没重建')
     pages_in_script = len(SECTION.findall(
         script.read_text(encoding='utf-8').split(TIMETABLE_HEAD)[0]))
     if len(tl['sections']) != pages_in_script:
-        stale.append(f'第{chapter}章时间轴 {len(tl["sections"])} 页，'
+        stale.append(f'{build_all.label(chapter)}时间轴 {len(tl["sections"])} 页，'
                      f'讲稿 {pages_in_script} 页 —— 对不上')
     if not mp4.exists():
-        hints.append(f'第{chapter}章成品视频不在本地（按设计不入库）：'
+        hints.append(f'{build_all.label(chapter)}成品视频不在本地（按设计不入库）：'
                      f'`python3 make_video.py {chapter}` 可重建')
     return hard, stale, hints
 
@@ -450,7 +548,7 @@ def script_digest(path):
 # ---------------------------------------------------------------- 入口
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('chapter', help='章号，如 01')
+    ap.add_argument('chapter', help='章号，如 01；或 exam2019 / exam2021')
     ap.add_argument('--audio-only', action='store_true', help='只跑 TTS 看总时长')
     ap.add_argument('--check', action='store_true', help='只校验产物是否最新')
     ap.add_argument('--preview', action='store_true',
@@ -458,19 +556,20 @@ def main():
     args = ap.parse_args()
 
     ch = args.chapter.zfill(2)
-    if ch not in build_all.CHAPTERS:
+    if ch not in build_all.UNITS:
         sys.exit(f'未知章号：{args.chapter}')
-    stem = build_all.CHAPTERS[ch]
+    stem = build_all.UNITS[ch]
+    slug = build_all.slug(ch)
     pptx = HERE / (stem + '.pptx')
-    script = HERE / 'content' / f'ch{ch}_narration.md'
+    script = HERE / 'content' / f'{slug}_narration.md'
     mp4 = HERE / (stem + '.mp4')
-    srt = HERE / 'video' / f'ch{ch}.srt'
-    timeline = HERE / 'video' / f'ch{ch}.timeline.json'
+    srt = HERE / 'video' / f'{slug}.srt'
+    timeline = HERE / 'video' / f'{slug}.timeline.json'
 
     if args.preview:
         if not mp4.exists():
             sys.exit(f'成品不存在：{mp4.name}。先跑 python3 make_video.py {ch}')
-        preview = HERE / 'video' / f'ch{ch}-preview.mp4'
+        preview = HERE / 'video' / f'{slug}-preview.mp4'
         make_preview(mp4, preview)
         print('输出：%s　%.1f MB（成品 %.1f MB）'
               % (preview.name, preview.stat().st_size / 1e6,
@@ -485,8 +584,8 @@ def main():
             print('·', h)
         if not problems:
             tl = json.loads(timeline.read_text(encoding='utf-8'))
-            print('✅ 第%s章视频与课件、讲稿同版：%d 页，总时长 %s'
-                  % (ch, len(tl['sections']), tl['total']))
+            print('✅ %s视频与课件、讲稿同版：%d 页，总时长 %s'
+                  % (build_all.label(ch), len(tl['sections']), tl['total']))
         return 1 if problems else 0
 
     if not pptx.exists():
@@ -499,8 +598,9 @@ def main():
     sections = parse_narration(script, pages)
 
     global WORK
-    WORK = WORK / f'ch{ch}'
-    meta = synth(sections, WORK / 'audio')
+    WORK = WORK / slug
+    subs = ch in build_all.EXAMS
+    meta = synth(sections, WORK / 'audio', subs)
     total = sum(m['clip'] for m in meta)
     print('\n合计 %s（%.1f 秒），%d 页，共 %d 字，voice=%s rate=%s'
           % (fmt(total), total, len(meta), sum(m['chars'] for m in meta),
@@ -513,14 +613,19 @@ def main():
         sys.exit(f'导出 {nframes} 张画面，课件 {pages} 页 —— 对不上')
 
     build_clips(meta, WORK / 'frames', WORK / 'clips')
-    concat([WORK / 'clips' / ('c-%02d.mp4' % m['page']) for m in meta], mp4)
+    ncues = write_srt(meta, srt)            # 先写字幕：期末卷要把它封进 mp4
+    concat([WORK / 'clips' / ('c-%02d.mp4' % m['page']) for m in meta], mp4,
+           srt if subs else None)
 
-    write_srt(meta, srt)
-    write_timeline(meta, timeline, pptx_sha, script_digest(script), total)
+    write_timeline(meta, timeline, pptx_sha, script_digest(script), total,
+                   ncues if subs else None)
     write_timetable(script, meta, total)
+    if subs:
+        write_index(HERE / (stem + '.md'),
+                    json.loads(timeline.read_text(encoding='utf-8'))['sections'])
     removed = clear_pending(ch)
     if removed is not None:
-        print('已删掉「视频待合成」登记：第%s章（%s）' % (ch, removed['reason']))
+        print('已删掉「视频待合成」登记：%s（%s）' % (build_all.label(ch), removed['reason']))
     size = mp4.stat().st_size / 1e6
     print('\n输出：%s　总时长 %s　%.1f MB' % (mp4.name, fmt(total), size))
     return 0

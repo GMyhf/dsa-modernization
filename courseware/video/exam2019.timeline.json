@@ -1,0 +1,426 @@
+{
+  "voice": "zh-CN-YunyangNeural",
+  "rate": "+0%",
+  "total": "31:50",
+  "source_pptx_sha256": "3aeb2f209ec731f88eb0c60d39b74755ef129014a72cfaeadc313b6bb5f4d6b8",
+  "source_script_sha256": "35f6f244a96c52167bf11d830176ce4d97523c372bea90dbbe4c5efeb4c2fb99",
+  "cues": 459,
+  "sections": [
+    {
+      "page": 1,
+      "title": "封面",
+      "start": "00:00",
+      "end": "00:25",
+      "seconds": 24.6,
+      "chars": 124
+    },
+    {
+      "page": 2,
+      "title": "试卷结构",
+      "start": "00:25",
+      "end": "01:13",
+      "seconds": 48.6,
+      "chars": 227
+    },
+    {
+      "page": 3,
+      "title": "第一大题",
+      "start": "01:13",
+      "end": "01:19",
+      "seconds": 6.2,
+      "chars": 21
+    },
+    {
+      "page": 4,
+      "title": "一.1 题面",
+      "start": "01:19",
+      "end": "02:07",
+      "seconds": 47.7,
+      "chars": 242
+    },
+    {
+      "page": 5,
+      "title": "一.1 检验 B",
+      "start": "02:07",
+      "end": "02:50",
+      "seconds": 42.9,
+      "chars": 196
+    },
+    {
+      "page": 6,
+      "title": "一.2 快速排序",
+      "start": "02:50",
+      "end": "03:37",
+      "seconds": 46.5,
+      "chars": 227
+    },
+    {
+      "page": 7,
+      "title": "一.3 希尔排序",
+      "start": "03:37",
+      "end": "04:26",
+      "seconds": 48.8,
+      "chars": 208
+    },
+    {
+      "page": 8,
+      "title": "一.4 与一.5",
+      "start": "04:26",
+      "end": "05:16",
+      "seconds": 50.6,
+      "chars": 255
+    },
+    {
+      "page": 9,
+      "title": "一.6 线性探查",
+      "start": "05:16",
+      "end": "05:58",
+      "seconds": 41.4,
+      "chars": 211
+    },
+    {
+      "page": 10,
+      "title": "一.7 B 树高度",
+      "start": "05:58",
+      "end": "06:41",
+      "seconds": 43.5,
+      "chars": 220
+    },
+    {
+      "page": 11,
+      "title": "一.8 B+ 树",
+      "start": "06:41",
+      "end": "07:18",
+      "seconds": 36.7,
+      "chars": 184
+    },
+    {
+      "page": 12,
+      "title": "一.9 广义表",
+      "start": "07:18",
+      "end": "07:56",
+      "seconds": 38.5,
+      "chars": 204
+    },
+    {
+      "page": 13,
+      "title": "一.10 递推式",
+      "start": "07:56",
+      "end": "08:47",
+      "seconds": 51.2,
+      "chars": 254
+    },
+    {
+      "page": 14,
+      "title": "一.10 填表",
+      "start": "08:47",
+      "end": "09:37",
+      "seconds": 49.2,
+      "chars": 235
+    },
+    {
+      "page": 15,
+      "title": "一.10 验算",
+      "start": "09:37",
+      "end": "10:18",
+      "seconds": 41.5,
+      "chars": 201
+    },
+    {
+      "page": 16,
+      "title": "第一大题答案",
+      "start": "10:18",
+      "end": "10:35",
+      "seconds": 16.7,
+      "chars": 77
+    },
+    {
+      "page": 17,
+      "title": "第二大题",
+      "start": "10:35",
+      "end": "10:40",
+      "seconds": 5.6,
+      "chars": 19
+    },
+    {
+      "page": 18,
+      "title": "二.1 题面",
+      "start": "10:40",
+      "end": "11:19",
+      "seconds": 38.6,
+      "chars": 194
+    },
+    {
+      "page": 19,
+      "title": "二.1 叶子",
+      "start": "11:19",
+      "end": "12:03",
+      "seconds": 44.6,
+      "chars": 202
+    },
+    {
+      "page": 20,
+      "title": "二.1 最小权",
+      "start": "12:03",
+      "end": "12:34",
+      "seconds": 30.9,
+      "chars": 148
+    },
+    {
+      "page": 21,
+      "title": "二.1 三轮",
+      "start": "12:34",
+      "end": "13:18",
+      "seconds": 44.0,
+      "chars": 211
+    },
+    {
+      "page": 22,
+      "title": "二.1 路径",
+      "start": "13:18",
+      "end": "13:52",
+      "seconds": 33.6,
+      "chars": 155
+    },
+    {
+      "page": 23,
+      "title": "二.2 判断堆",
+      "start": "13:52",
+      "end": "14:26",
+      "seconds": 33.7,
+      "chars": 158
+    },
+    {
+      "page": 24,
+      "title": "二.2 调整",
+      "start": "14:26",
+      "end": "15:13",
+      "seconds": 47.4,
+      "chars": 214
+    },
+    {
+      "page": 25,
+      "title": "二.3 多路归并",
+      "start": "15:13",
+      "end": "16:05",
+      "seconds": 51.8,
+      "chars": 249
+    },
+    {
+      "page": 26,
+      "title": "二.4 散列地址",
+      "start": "16:05",
+      "end": "16:36",
+      "seconds": 31.1,
+      "chars": 143
+    },
+    {
+      "page": 27,
+      "title": "二.4 线性探测",
+      "start": "16:36",
+      "end": "17:03",
+      "seconds": 27.3,
+      "chars": 124
+    },
+    {
+      "page": 28,
+      "title": "二.4 链地址法",
+      "start": "17:03",
+      "end": "17:36",
+      "seconds": 32.7,
+      "chars": 156
+    },
+    {
+      "page": 29,
+      "title": "二.5 题面",
+      "start": "17:36",
+      "end": "18:27",
+      "seconds": 51.0,
+      "chars": 252
+    },
+    {
+      "page": 30,
+      "title": "二.5 插入 39",
+      "start": "18:27",
+      "end": "18:51",
+      "seconds": 23.9,
+      "chars": 112
+    },
+    {
+      "page": 31,
+      "title": "二.5 删除过程",
+      "start": "18:51",
+      "end": "19:43",
+      "seconds": 52.0,
+      "chars": 243
+    },
+    {
+      "page": 32,
+      "title": "二.5 删除结果",
+      "start": "19:43",
+      "end": "20:16",
+      "seconds": 33.4,
+      "chars": 163
+    },
+    {
+      "page": 33,
+      "title": "二.6 题面",
+      "start": "20:16",
+      "end": "20:53",
+      "seconds": 36.4,
+      "chars": 174
+    },
+    {
+      "page": 34,
+      "title": "二.6 双黑规则",
+      "start": "20:53",
+      "end": "21:36",
+      "seconds": 43.6,
+      "chars": 204
+    },
+    {
+      "page": 35,
+      "title": "二.6 删除 1",
+      "start": "21:36",
+      "end": "22:10",
+      "seconds": 33.6,
+      "chars": 150
+    },
+    {
+      "page": 36,
+      "title": "二.6 删除 5（一）",
+      "start": "22:10",
+      "end": "22:35",
+      "seconds": 25.1,
+      "chars": 111
+    },
+    {
+      "page": 37,
+      "title": "二.6 删除 5（二）",
+      "start": "22:35",
+      "end": "23:19",
+      "seconds": 44.3,
+      "chars": 197
+    },
+    {
+      "page": 38,
+      "title": "第三大题",
+      "start": "23:19",
+      "end": "23:27",
+      "seconds": 7.6,
+      "chars": 28
+    },
+    {
+      "page": 39,
+      "title": "三 题面",
+      "start": "23:27",
+      "end": "24:01",
+      "seconds": 33.9,
+      "chars": 166
+    },
+    {
+      "page": 40,
+      "title": "三 答案",
+      "start": "24:01",
+      "end": "24:38",
+      "seconds": 37.3,
+      "chars": 209
+    },
+    {
+      "page": 41,
+      "title": "三 大括号",
+      "start": "24:38",
+      "end": "25:15",
+      "seconds": 37.2,
+      "chars": 180
+    },
+    {
+      "page": 42,
+      "title": "三 正确写法",
+      "start": "25:15",
+      "end": "25:45",
+      "seconds": 30.3,
+      "chars": 156
+    },
+    {
+      "page": 43,
+      "title": "第四大题",
+      "start": "25:45",
+      "end": "25:55",
+      "seconds": 9.7,
+      "chars": 39
+    },
+    {
+      "page": 44,
+      "title": "四.1 题面",
+      "start": "25:55",
+      "end": "26:34",
+      "seconds": 39.2,
+      "chars": 196
+    },
+    {
+      "page": 45,
+      "title": "四.1 例子",
+      "start": "26:34",
+      "end": "27:23",
+      "seconds": 49.1,
+      "chars": 230
+    },
+    {
+      "page": 46,
+      "title": "四.1 伪代码",
+      "start": "27:23",
+      "end": "28:03",
+      "seconds": 39.8,
+      "chars": 210
+    },
+    {
+      "page": 47,
+      "title": "四.1 分析",
+      "start": "28:03",
+      "end": "28:44",
+      "seconds": 40.6,
+      "chars": 216
+    },
+    {
+      "page": 48,
+      "title": "四.2 题面",
+      "start": "28:44",
+      "end": "29:14",
+      "seconds": 30.3,
+      "chars": 149
+    },
+    {
+      "page": 49,
+      "title": "四.2 思路",
+      "start": "29:14",
+      "end": "29:42",
+      "seconds": 27.8,
+      "chars": 139
+    },
+    {
+      "page": 50,
+      "title": "四.2 代码",
+      "start": "29:42",
+      "end": "30:19",
+      "seconds": 37.0,
+      "chars": 185
+    },
+    {
+      "page": 51,
+      "title": "四.2 易错点",
+      "start": "30:19",
+      "end": "31:02",
+      "seconds": 42.9,
+      "chars": 217
+    },
+    {
+      "page": 52,
+      "title": "全卷回顾",
+      "start": "31:02",
+      "end": "31:50",
+      "seconds": 48.1,
+      "chars": 232
+    }
+  ]
+}

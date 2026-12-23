@@ -83,8 +83,8 @@ def main(argv=None):
         return report(ok, degraded, args, scope="什么都没跑")
 
     ok &= run([sys.executable, "-m", "unittest", "discover",
-               "-s", "courseware", "-p", "test_verify.py"],
-              "python3 -m unittest discover -s courseware -p test_verify.py")
+               "-s", "courseware", "-p", "test_*.py"],
+              "python3 -m unittest discover -s courseware -p 'test_*.py'")
 
     render = args.render
     if render:

@@ -12,10 +12,11 @@
   ("bullets", 标题, [条目, ...])            条目以 "- " 前缀表示次级
   ("code",    标题, 代码字符串, 说明)
   ("table",   标题, [[表头...], [行...], ...], 说明)
-  ("two",     标题, 左标题, [左条目...], 右标题, [右条目...])
+  ("two",     标题, 左标题, [左条目...], 右标题, [右条目...], 字号?)
   ("key",     标题, 要点正文)               整页强调一句话
   ("ascii",   标题, 等宽示意图, 说明)
   ("image",   标题, 图片路径, 说明)      原书扫描图，等比缩放后居中
+  ("fig",     标题, 图元列表, [要点...], 说明, 图占比)   原生矢量图 + 要点，图元见 figure.py
 """
 
 import math
@@ -535,7 +536,7 @@ def _add_table(prs, title, rows, caption=''):
     return slide
 
 
-def _add_two(prs, title, lhead, litems, rhead, ritems):
+def _add_two(prs, title, lhead, litems, rhead, ritems, size=None):
     slide = _blank(prs)
     _slide_header(slide, title)
     colw = (BODY_W - Inches(0.5)) / 2
@@ -546,7 +547,7 @@ def _add_two(prs, title, lhead, litems, rhead, ritems):
                          Emu(int(colw)) - Inches(0.32), Inches(0.34))
         _para(th, head, 16, bold=True, color=WHITE, first=True, space_after=0)
         n = len(items)
-        size = 16 if n <= 5 else (14.5 if n <= 7 else 13)
+        pt = size or (16 if n <= 5 else (14.5 if n <= 7 else 13))
         _, tf = _textbox(slide, left + Inches(0.10), BODY_TOP + Inches(0.66),
                          Emu(int(colw)) - Inches(0.20), BODY_H - Inches(0.8))
         first = True
@@ -558,7 +559,7 @@ def _add_two(prs, title, lhead, litems, rhead, ritems):
             # 留下中间那个，于是反引号**原样印在放映稿上**。
             mono = len(raw) > 1 and raw.startswith('`') and raw.endswith('`')
             text = raw[1:-1] if mono else raw
-            _para(tf, ('· ' if not mono else '') + text, size, mono=mono,
+            _para(tf, ('· ' if not mono else '') + text, pt, mono=mono,
                   color=INK, first=first, space_after=8, line_spacing=1.25)
             first = False
     return slide
@@ -577,6 +578,174 @@ def _add_key(prs, title, text):
     return slide
 
 
+# ---------------------------------------------------------------- 矢量图页
+RED = RGBColor(0xC0, 0x39, 0x2B)
+FIG_BLACK = RGBColor(0x26, 0x2B, 0x33)
+CELL_FILLS = {'0': RGBColor(0xFF, 0xF1, 0xE0), '1': RGBColor(0xE3, 0xEE, 0xFA),
+              '2': RGBColor(0xE4, 0xF4, 0xE6), '3': RGBColor(0xF6, 0xE4, 0xF1),
+              '4': RGBColor(0xE9, 0xEB, 0xEE)}
+FIG_MIN_PT = 9.5      # 图中文字的下限：再小投影上就看不清了
+
+
+def _no_theme_style(shp):
+    """去掉主题样式引用：否则 LibreOffice 会给图形（和无底色的文字）加上阴影，小字发糊。"""
+    style = shp._element.find(qn('p:style'))
+    if style is not None:
+        shp._element.remove(style)
+
+
+def _fig_line(slide, x1, y1, x2, y2, color, width, arrow=False, dash=False):
+    from pptx.enum.shapes import MSO_CONNECTOR
+    ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, *(Emu(int(v * 12700))
+                                                             for v in (x1, y1, x2, y2)))
+    ln.name = 'fig-line'
+    _no_theme_style(ln)
+    ln.line.color.rgb = color
+    ln.line.width = Pt(width)
+    el = ln.line._get_or_add_ln()
+    if dash:
+        el.append(el.makeelement(qn('a:prstDash'), {'val': 'dash'}))
+    if arrow:
+        el.append(el.makeelement(qn('a:tailEnd'), {'type': 'triangle', 'w': 'med', 'len': 'med'}))
+
+
+def _fig_shape(slide, kind, cx, cy, w, h, label, size, fill, line, ink, width=1.25, bold=True,
+               dash=False):
+    from pptx.enum.shapes import MSO_SHAPE
+    shp = slide.shapes.add_shape(getattr(MSO_SHAPE, kind), *(Emu(int(v * 12700)) for v in
+                                                            (cx - w / 2, cy - h / 2, w, h)))
+    shp.name = 'fig-shape'
+    _no_theme_style(shp)
+    if fill is None:
+        shp.fill.background()
+    else:
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = fill
+    if line is None:
+        shp.line.fill.background()
+    else:
+        shp.line.color.rgb = line
+        shp.line.width = Pt(width)
+        if dash:
+            el = shp.line._get_or_add_ln()
+            el.append(el.makeelement(qn('a:prstDash'), {'val': 'dash'}))
+    tf = shp.text_frame
+    tf.word_wrap = False
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    if label:
+        _para(tf, label, size, bold=bold, color=ink, first=True, space_after=0,
+              align=PP_ALIGN.CENTER)
+
+
+def _draw_fig(slide, title, prims, left, top, width, height, max_unit=50.0):
+    """把图元等比缩放进 (left, top, width, height)（单位 pt）并居中画出。"""
+    import figure
+    x0, y0, x1, y1 = figure.bounds(prims)
+    unit = min(width / max(x1 - x0, 0.1), height / max(y1 - y0, 0.1), max_unit)
+    ox = left + (width - (x1 - x0) * unit) / 2 - x0 * unit
+    oy = top + (height - (y1 - y0) * unit) / 2 - y0 * unit
+
+    def px(x):
+        return ox + x * unit
+
+    def py(y):
+        return oy + y * unit
+
+    def font(size, text):
+        pt = size * unit
+        if pt < FIG_MIN_PT:
+            raise LayoutOverflow(f'fig 页「{title}」的图太大：文字「{text}」只有 {pt:.1f}pt，'
+                                 f'低于下限 {FIG_MIN_PT}pt。请拆成两页或精简图形。')
+        return pt
+
+    nodes = {(round(p[1], 3), round(p[2], 3)) for p in prims if p[0] == 'n'}
+    labels = []
+    for p in (q for q in prims if q[0] == 'e'):
+        _, ax, ay, bx, by, lab, st = p
+        dist = math.hypot(bx - ax, by - ay) or 1.0
+        ux, uy = (bx - ax) / dist, (by - ay) / dist
+        r1 = 0.42 if (round(ax, 3), round(ay, 3)) in nodes and '=' not in st else 0.0
+        r2 = 0.44 if (round(bx, 3), round(by, 3)) in nodes and '=' not in st else 0.0
+        hot = '!' in st
+        _fig_line(slide, px(ax + ux * r1), py(ay + uy * r1), px(bx - ux * r2), py(by - uy * r2),
+                  ACCENT if hot else MUTED, 3.0 if hot else 1.5, '>' in st, '-' in st)
+        if lab:
+            # 标在离起点 45% 处，避开两条边在正中央相交的情形
+            labels.append((ax + (bx - ax) * 0.45, ay + (by - ay) * 0.45, lab, hot))
+    for mx, my, lab, hot in labels:
+        pt = font(0.32, lab)
+        _fig_shape(slide, 'RECTANGLE', px(mx), py(my), (_ems(lab) + 0.35) * pt, pt * 1.25, lab, pt,
+                   WHITE, None, ACCENT if hot else INK)
+    for p in prims:
+        if p[0] == 'n':
+            _, x, y, lab, st = p
+            hot, red, black, gone = '!' in st, 'r' in st, 'k' in st, 'g' in st
+            w = 0.84 * unit
+            pt = font(min(0.38, 0.72 / max(_ems(lab), 1.0)), lab)
+            fill = FIG_BLACK if black else RED if red else (LIGHT if gone else WHITE)
+            ink = WHITE if (black or red) else (MUTED if gone else INK)
+            if hot:                       # 橙色外框单独画一层，黑红底色都看得出来
+                _fig_shape(slide, 'RECTANGLE' if red else 'OVAL', px(x), py(y), w + 7, w + 7, '', pt,
+                           WHITE, ACCENT, INK, 3.0)
+            _fig_shape(slide, 'RECTANGLE' if red else 'OVAL', px(x), py(y), w * (0.92 if red else 1),
+                       w * (0.92 if red else 1), lab, pt, fill,
+                       MUTED if gone else (None if (black or red) else NAVY), ink, 1.5, dash=gone)
+        elif p[0] == 'b':
+            _, x, y, w, h, lab, st = p
+            fill = next((CELL_FILLS[c] for c in st if c in CELL_FILLS), WHITE)
+            pt = font(min(0.36, w * 0.88 / max(_ems(lab), 0.6)), lab) if lab else 10
+            _fig_shape(slide, 'RECTANGLE', px(x), py(y), w * unit, h * unit, lab, pt, fill,
+                       ACCENT if '!' in st else MUTED, MUTED if 'g' in st else INK,
+                       2.75 if '!' in st else 1.0)
+        elif p[0] == 't':
+            _, x, y, lab, st, size = p
+            pt = font(size, lab)
+            _fig_shape(slide, 'RECTANGLE', px(x), py(y), (_ems(lab) + 0.4) * pt, pt * 1.3, lab, pt,
+                       None, None, ACCENT if '!' in st else MUTED if 'g' in st else NAVY,
+                       bold='g' not in st)
+
+
+def _add_fig(prs, title, prims, notes=(), caption='', share=0.56):
+    """图 + 要点。share < 1：左图右文，图占这么宽；share >= 1：上图下文，图高占 share - 1。"""
+    slide = _blank(prs)
+    _slide_header(slide, title)
+    L, T = MARGIN / 12700.0, BODY_TOP / 12700.0
+    W = BODY_W / 12700.0
+    H = BODY_H / 12700.0 - (30.0 if caption else 0.0)
+    if not notes:
+        box, note = (L, T, W, H), None
+    elif share < 1:
+        box = (L, T, W * share - 14, H)
+        note = (L + W * share + 10, T, W * (1 - share) - 10, H)
+    else:
+        fh = H * (share - 1)
+        box, note = (L, T, W, fh), (L, T + fh + 14, W, H - fh - 14)
+    _draw_fig(slide, title, prims, *box)
+    if note:
+        nl, nt, nw, nh = note
+        hi, lo = 18.0, 12.0
+        parsed = [((n[2:], 0.86) if n.startswith('- ') else (n, 1.0)) for n in notes]
+        size = _fit_size(parsed, nw - 16, nh * 0.95, hi, lo, BULLET_LEAD_EST, 0.55)
+        need = _stack_height(parsed, size, nw - 16, BULLET_LEAD_EST, 0.55)
+        if size <= lo and need > nh * 0.95:
+            raise LayoutOverflow(f'fig 页「{title}」的要点太多：{lo}pt 仍需 {need:.0f}pt，'
+                                 f'只有 {nh * 0.95:.0f}pt。请拆成两页或精简。')
+        if share < 1:                     # 右栏与图一起上下居中，不悬在顶上
+            nt += max(0.0, (nh - need) / 2 - 10)
+            nh = min(nh, need * 1.1 + 20)
+        _, tf = _textbox(slide, *(Emu(int(v * 12700)) for v in (nl, nt, nw, nh)))
+        for i, (text, ratio) in enumerate(parsed):
+            sub = ratio < 1
+            _para(tf, ('·  ' if sub else '•  ') + text, size * ratio, color=MUTED if sub else INK,
+                  first=(i == 0), space_after=size * 0.55, line_spacing=1.3)
+    if caption:
+        _, tf = _textbox(slide, MARGIN, Inches(6.44), BODY_W, Inches(0.36))
+        _para(tf, caption, 13, color=MUTED, first=True, space_after=0)
+    return slide
+
+
 # ---------------------------------------------------------------- 构建入口
 _BUILDERS = {
     'section': lambda prs, s: _add_section(prs, s[1], s[2],
@@ -590,8 +759,9 @@ _BUILDERS = {
                                        s[3] if len(s) > 3 else ''),
     'table': lambda prs, s: _add_table(prs, s[1], s[2],
                                        s[3] if len(s) > 3 else ''),
-    'two': lambda prs, s: _add_two(prs, s[1], s[2], s[3], s[4], s[5]),
+    'two': lambda prs, s: _add_two(prs, *s[1:]),
     'key': lambda prs, s: _add_key(prs, s[1], s[2]),
+    'fig': lambda prs, s: _add_fig(prs, *s[1:]),
 }
 
 

@@ -25,7 +25,7 @@ def main(argv):
         raise SystemExit('用法：python3 checklayout.py 03 [04 ...]')
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
-        pptxs = [HERE / (build_all.CHAPTERS[c.zfill(2)] + '.pptx') for c in argv]
+        pptxs = [HERE / (build_all.UNITS[c.zfill(2)] + '.pptx') for c in argv]
         subprocess.run(['soffice', '--headless', '--convert-to', 'pdf',
                         '--outdir', tmp] + [str(p) for p in pptxs],
                        capture_output=True, timeout=1800)

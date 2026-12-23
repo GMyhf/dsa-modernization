@@ -4,6 +4,7 @@
 用法：
     python3 build_all.py           # 生成全部（尚未写内容的章会跳过并列出）
     python3 build_all.py 01 03     # 只生成指定章
+    python3 build_all.py exam2021  # 期末卷讲解（见 EXAMS）
 """
 
 import importlib
@@ -32,22 +33,40 @@ CHAPTERS = {
     '12': 'DSA_CH12_Advanced_Structures',
 }
 
+# 期末原卷讲解（T-098）：不是一章，但走同一条流水线、过同一道闸门
+EXAMS = {
+    'exam2019': 'DSA_EXAM_2019_Final',      # 2019 秋，2020-01-05 考
+    'exam2021': 'DSA_EXAM_2021_Final',      # 2021 秋，2021-12-29 考
+}
+
+UNITS = {**CHAPTERS, **EXAMS}
+
+
+def slug(unit):
+    """content/、video/ 下的文件名前缀，也是 content 模块名。"""
+    return unit if unit in EXAMS else f'ch{unit}'
+
+
+def label(unit):
+    """给人看的单元名。"""
+    return f'{unit[4:]}期末卷' if unit in EXAMS else f'第{unit}章'
+
 
 def main(argv):
-    wanted = argv or sorted(CHAPTERS)
+    wanted = argv or sorted(UNITS)
     missing = []
     for ch in wanted:
-        if ch not in CHAPTERS:
-            raise SystemExit(f'未知章号：{ch}（可用：{" ".join(sorted(CHAPTERS))}）')
-        if not (HERE / 'content' / f'ch{ch}.py').exists():
+        if ch not in UNITS:
+            raise SystemExit(f'未知章号：{ch}（可用：{" ".join(sorted(UNITS))}）')
+        if not (HERE / 'content' / f'{slug(ch)}.py').exists():
             missing.append(ch)
             continue
-        mod = importlib.import_module(f'ch{ch}')
-        out = HERE / (CHAPTERS[ch] + '.pptx')
+        mod = importlib.import_module(slug(ch))
+        out = HERE / (UNITS[ch] + '.pptx')
         pages = deck.build(mod.META, mod.SLIDES, str(out))
         print(f'{out.name}  ({pages} slides)')
     if missing:
-        print('尚未编写内容，已跳过：' + ' '.join('第%s章' % c.lstrip('0') for c in missing))
+        print('尚未编写内容，已跳过：' + ' '.join(label(c) for c in missing))
 
 
 if __name__ == '__main__':

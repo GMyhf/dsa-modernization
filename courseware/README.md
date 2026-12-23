@@ -1,6 +1,6 @@
-# 讲义与课件（第 1–12 章）
+# 讲义与课件（第 1–12 章、期末卷讲解）
 
-*Updated 2026-09-05 GMT+8*
+*Updated 2026-12-22 GMT+8*
  *Compiled by Hongfei Yan (2026 Fall)*
 https://github.com/GMyhf/dsa-modernization
 
@@ -49,6 +49,20 @@ https://github.com/GMyhf/dsa-modernization
 
 **全书 12 章已齐**，课件合计 **381 页**。章号与输出文件名的对照表在
 [`build_all.py`](build_all.py) 的 `CHAPTERS` 里。
+
+**期末卷逐题讲解**（T-098）：同样是讲义、课件、视频三件一套，单元名写在 `build_all.py` 的 `EXAMS` 里。
+
+| 单元 | 文件名（`.md` / `.pptx` / `.mp4` 同名） | 课件页数 | 视频时长 | 内容 |
+| --- | --- | --- | --- | --- |
+| exam2019 | `DSA_EXAM_2019_Final` | 52 | 31:50 | 2020-01-05 考，19 道题逐题讲解 |
+| exam2021 | `DSA_EXAM_2021_Final` | 63 | 38:12 | 2021-12-29 考，17 道题逐题讲解 |
+
+- 两份卷子都**没有官方答案**，解答是自己做的；题意有两种读法的地方都写明了。
+- 用法与各章相同，把章号换成单元名：`python3 build_all.py exam2021`、`python3 make_video.py exam2021`。
+- 与各章视频不同的两点：字幕是**逐句**的，除了 `video/exam20XX.srt`，还作为软字幕轨封在 mp4 里（播放器里可开关）；
+  讲义开头有**视频时间索引**，由 `make_video.py` 按实测时长回写，第 8 项核对它与时间轴一致。
+- 课件里的树、表、数值由 [`test_exam_facts.py`](test_exam_facts.py) 从题面重新算一遍核对；
+  填空与设计题的 C++ 在 `code/exam/` 下真编译、真运行。
 
 版面 16:9，中文字体**微软雅黑**，代码字体 **Consolas**。
 
@@ -240,6 +254,7 @@ ffmpeg —— 临时命令不可复现，下次再要一份就得凭记忆重敲
 | `('table', '标题', [[表头...], [行...]], '说明?')` | 表格，列宽按内容自动分配 |
 | `('two', '标题', '左标题', [...], '右标题', [...])` | 左右两栏 |
 | `('key', '标题', '要点正文')` | 整页强调一句话 |
+| `('fig', '标题', 图元, [条目, ...], '说明', 图占比)` | 原生矢量图 + 要点；图元（树、图、B 树、数组格子）见 [`figure.py`](figure.py) |
 
 正文中可用 `**强调**`（渲染为深蓝加粗）与 `` `等宽` ``。
 **代码页与示意图页原样输出**，不解析这些标记 —— 所以 C++ 的 `**` 与反引号是安全的。
@@ -254,7 +269,7 @@ ffmpeg —— 临时命令不可复现，下次再要一份就得凭记忆重敲
 ```bash
 python3 verify.py            # 第 1–6、8、9 项，几秒
 python3 verify.py --render   # 加第 7 项渲染检查（需 libreoffice + poppler-utils）
-python3 -m unittest discover -s . -p test_verify.py -v  # 门禁回归测试
+python3 -m unittest discover -s . -p 'test_*.py' -v     # 门禁回归测试 + 期末卷数据核对
 ```
 
 第 5 项逐项比较重建 PPTX 包内的 XML 与媒体字节，忽略 ZIP 时间戳和压缩方式；

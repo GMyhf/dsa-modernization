@@ -64,8 +64,8 @@ def note(msg):
 
 def written_chapters():
     """已经写了内容的章（content/chNN.py 存在的那些）。"""
-    return [ch for ch in sorted(build_all.CHAPTERS)
-            if (HERE / 'content' / f'ch{ch}.py').exists()]
+    return [ch for ch in sorted(build_all.UNITS)
+            if (HERE / 'content' / f'{build_all.slug(ch)}.py').exists()]
 
 
 # ---------------------------------------------------------------- 1 配对
@@ -74,12 +74,12 @@ def check_pairing(chapters):
         fail('1 配对', 'content/ 下一个 chNN.py 都没有')
         return
     for ch in chapters:
-        stem = build_all.CHAPTERS[ch]
+        stem = build_all.UNITS[ch]
         for suffix in ('.md', '.pptx'):
             if not (HERE / (stem + suffix)).is_file():
-                fail('1 配对', f'第{ch}章缺 {stem}{suffix}')
-    note(f'已编写 {len(chapters)} 章：' + '、'.join('第%s章' % c.lstrip('0')
-                                                   for c in chapters))
+                fail('1 配对', f'{build_all.label(ch)}缺 {stem}{suffix}')
+    note(f'已编写 {len(chapters)} 个单元：' + '、'.join(
+        build_all.label(c.lstrip('0')) for c in chapters))
 
 
 # ---------------------------------------------------------------- 2 元数据
@@ -89,7 +89,7 @@ META_KEYS = ('title', 'subtitle', 'footer', 'info')
 
 def check_metadata(chapters, modules):
     for ch in chapters:
-        stem = build_all.CHAPTERS[ch]
+        stem = build_all.UNITS[ch]
         md_path = HERE / (stem + '.md')
         if not md_path.is_file():
             continue      # 第 1 项已经报过「缺 .md」；这里再崩一次只会盖住那条消息
@@ -104,11 +104,18 @@ def check_metadata(chapters, modules):
         meta = modules[ch].META
         missing = [k for k in META_KEYS if not meta.get(k)]
         if missing:
-            fail('2 元数据', f'content/ch{ch}.py 的 META 缺 {missing}')
-        # 讲义与课件必须指向同一章
+            fail('2 元数据', f'content/{build_all.slug(ch)}.py 的 META 缺 {missing}')
+        # 讲义与课件必须指向同一章（期末卷则是同一年的卷子）
+        if ch in build_all.EXAMS:
+            year = ch[4:]
+            if f'{year} 期末卷' not in meta.get('title', ''):
+                fail('2 元数据', f"content/{ch}.py 的 META['title'] 里没有「{year} 期末卷」")
+            if not md.lstrip().startswith(f'# {year} 期末卷'):
+                fail('2 元数据', f'{stem}.md 的一级标题不是「{year} 期末卷 …」')
+            continue
         chapter_no = str(int(ch))
         if f'第{chapter_no}章' not in meta.get('title', ''):
-            fail('2 元数据', f"content/ch{ch}.py 的 META['title'] 里没有「第{chapter_no}章」")
+            fail('2 元数据', f"content/{build_all.slug(ch)}.py 的 META['title'] 里没有「第{chapter_no}章」")
         if not md.lstrip().startswith(f'# 第{chapter_no}章'):
             fail('2 元数据', f'{stem}.md 的一级标题不是「第{chapter_no}章 …」')
 
@@ -120,13 +127,13 @@ IMG = re.compile(r'!\[[^\]]*\]\(([^)\s]+)\)')
 
 def check_assets(chapters, modules):
     for ch in chapters:
-        stem = build_all.CHAPTERS[ch]
+        stem = build_all.UNITS[ch]
         # 课件 image 页
         for spec in modules[ch].SLIDES:
             if spec[0] == 'image':
                 p = HERE / spec[2]
                 if not p.is_file():
-                    fail('3 资源', f'content/ch{ch}.py 的 image 页「{spec[1]}」'
+                    fail('3 资源', f'content/{build_all.slug(ch)}.py 的 image 页「{spec[1]}」'
                                    f'找不到图片：{spec[2]}')
         # 讲义里的本地相对链接
         md_path = HERE / (stem + '.md')
@@ -174,7 +181,7 @@ def check_code(chapters):
 
 
 # ---------------------------------------------------------------- 5 可重生成
-README_ROW = re.compile(r'^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|', re.M)
+README_ROW = re.compile(r'^\|\s*(\d+|exam\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|', re.M)
 
 
 def package_contents(path):
@@ -189,13 +196,13 @@ def check_regenerate(chapters, modules):
     if readme.is_file():
         for num, stem, pages in README_ROW.findall(
                 readme.read_text(encoding='utf-8')):
-            declared[f'{int(num):02d}'] = (stem, int(pages))
+            declared[num.zfill(2)] = (stem, int(pages))
     else:
         fail('5 可重生成', 'README.md 不存在')
 
     with tempfile.TemporaryDirectory() as tmp:
         for ch in chapters:
-            stem = build_all.CHAPTERS[ch]
+            stem = build_all.UNITS[ch]
             rebuilt = Path(tmp) / (stem + '.pptx')
             pages = deck.build(modules[ch].META, modules[ch].SLIDES, str(rebuilt))
             committed = HERE / (stem + '.pptx')
@@ -203,20 +210,20 @@ def check_regenerate(chapters, modules):
                 continue
             if package_contents(rebuilt) != package_contents(committed):
                 fail('5 可重生成',
-                     f'{stem}.pptx 与 content/ch{ch}.py 不一致 —— '
+                     f'{stem}.pptx 与 content/{build_all.slug(ch)}.py 不一致 —— '
                      f'改了源没重建？跑 `python3 build_all.py {ch}`')
             else:
-                note(f'第{ch}章 {pages} 页，PPTX 包内文件与重建产物一致')
+                note(f'{build_all.label(ch)} {pages} 页，PPTX 包内文件与重建产物一致')
             if ch not in declared:
-                fail('5 可重生成', f'README.md 的文件清单里没有第{ch}章')
+                fail('5 可重生成', f'README.md 的文件清单里没有{build_all.label(ch)}')
             else:
                 dstem, dpages = declared[ch]
                 if dstem != stem:
                     fail('5 可重生成',
-                         f'README.md 第{ch}章写的文件名是 {dstem}，实际是 {stem}')
+                         f'README.md {build_all.label(ch)}写的文件名是 {dstem}，实际是 {stem}')
                 if dpages != pages:
                     fail('5 可重生成',
-                         f'README.md 写第{ch}章 {dpages} 页，实际生成 {pages} 页')
+                         f'README.md 写{build_all.label(ch)} {dpages} 页，实际生成 {pages} 页')
 
 
 # ---------------------------------------------------------------- 6 版面标记
@@ -226,7 +233,7 @@ LEADING_BLANK = re.compile(r'^[\s　]')
 
 def check_markup(chapters, modules):
     for ch in chapters:
-        stem = build_all.CHAPTERS[ch]
+        stem = build_all.UNITS[ch]
         path = HERE / (stem + '.pptx')
         if not path.is_file():
             continue
@@ -258,7 +265,7 @@ def check_markup(chapters, modules):
                 body = raw[2:] if raw.startswith('- ') else raw
                 if LEADING_BLANK.match(body):
                     fail('6 版面标记',
-                         f'content/ch{ch}.py 的条目以空白开头：{raw!r}')
+                         f'content/{build_all.slug(ch)}.py 的条目以空白开头：{raw!r}')
 
 
 # ---------------------------------------------------------------- 9 代码出处
@@ -305,7 +312,7 @@ def check_code_origin(chapters):
     blocks = worst = 0
     worst_at = ''
     for ch in chapters:
-        md_path = HERE / (build_all.CHAPTERS[ch] + '.md')
+        md_path = HERE / (build_all.UNITS[ch] + '.md')
         if not md_path.is_file():
             continue
         text = md_path.read_text(encoding='utf-8')
@@ -411,7 +418,7 @@ def check_render(chapters):
         fail('7 渲染', '找不到 pdftotext（poppler-utils）')
         return
 
-    pptxs = [HERE / (build_all.CHAPTERS[ch] + '.pptx') for ch in chapters]
+    pptxs = [HERE / (build_all.UNITS[ch] + '.pptx') for ch in chapters]
     pptxs = [p for p in pptxs if p.is_file()]
     with tempfile.TemporaryDirectory() as tmp:
         proc = subprocess.run(
@@ -487,37 +494,48 @@ def check_video(chapters, modules):
     for prob in registry_problems:
         fail('8 视频', prob)
     for ch in sorted(set(pending) - set(chapters)):
-        fail('8 视频', f'video/pending.json 登记了第{ch}章，但这一章还没有课件内容')
+        fail('8 视频', f'video/pending.json 登记了{build_all.label(ch)}，但这一章还没有课件内容')
     for ch in chapters:
-        stem = build_all.CHAPTERS[ch]
-        script = HERE / 'content' / f'ch{ch}_narration.md'
+        stem = build_all.UNITS[ch]
+        script = HERE / 'content' / f'{build_all.slug(ch)}_narration.md'
         if not script.exists():
             if ch in pending:
-                fail('8 视频', f'第{ch}章登记了「视频待合成」，却没有旁白讲稿 content/ch{ch}_narration.md')
+                fail('8 视频', f'{build_all.label(ch)}登记了「视频待合成」，却没有旁白讲稿 content/{build_all.slug(ch)}_narration.md')
             else:
-                note(f'第{ch}章没有旁白讲稿，跳过视频检查')
+                note(f'{build_all.label(ch)}没有旁白讲稿，跳过视频检查')
             continue
         pptx = HERE / (stem + '.pptx')
         pages = len(modules[ch].SLIDES) + 1        # 首页封面由 deck.build 补
         body = make_video.narration_body(script)
         found = make_video.SECTION.findall(body)
         if len(found) != pages:
-            fail('8 视频', f'第{ch}章讲稿 {len(found)} 节，课件 {pages} 页 —— 一页一节，对不上')
+            fail('8 视频', f'{build_all.label(ch)}讲稿 {len(found)} 节，课件 {pages} 页 —— 一页一节，对不上')
             continue
         numbers = [int(n) for n, _ in found]
         if numbers != list(range(1, pages + 1)):
-            fail('8 视频', f'第{ch}章讲稿的页号不是从 1 连续到 {pages}')
+            fail('8 视频', f'{build_all.label(ch)}讲稿的页号不是从 1 连续到 {pages}')
             continue
-        timeline = HERE / 'video' / f'ch{ch}.timeline.json'
+        timeline = HERE / 'video' / f'{build_all.slug(ch)}.timeline.json'
         mp4 = HERE / (stem + '.mp4')
         hard, stale, hints = make_video.check_split(ch, pptx, script, mp4, timeline)
         for hint in hints:
             note(hint)
-        srt = HERE / 'video' / f'ch{ch}.srt'
+        srt = HERE / 'video' / f'{build_all.slug(ch)}.srt'
         if not srt.exists():
-            hard.append(f'第{ch}章缺字幕 video/ch{ch}.srt')
-        elif len(re.findall(r'^\d+$', srt.read_text(encoding='utf-8'), re.M)) != pages:
-            stale.append(f'第{ch}章字幕条数与课件页数不一致')
+            hard.append(f'{build_all.label(ch)}缺字幕 video/{build_all.slug(ch)}.srt')
+        else:
+            # 章：每页一条；期末卷：逐句字幕，条数以时间轴登记的为准
+            cues = len(re.findall(r'^\d+$', srt.read_text(encoding='utf-8'), re.M))
+            want, what = pages, '课件页数'
+            if ch in build_all.EXAMS and not hard:
+                want, what = json.loads(timeline.read_text(encoding='utf-8')).get('cues'), '时间轴登记的句数'
+            if cues != want:
+                stale.append(f'{build_all.label(ch)}字幕条数与{what}不一致')
+        if ch in build_all.EXAMS and not hard:
+            # 讲义里写着「几分几秒讲哪道题」，重新合成后它必须跟着变
+            rows = json.loads(timeline.read_text(encoding='utf-8'))['sections']
+            if make_video.index_block(rows) not in (HERE / (stem + '.md')).read_text(encoding='utf-8'):
+                stale.append(f'{build_all.label(ch)}讲义的视频时间索引与时间轴不一致')
         for prob in hard:                          # 源或记录缺了、坏了：登记了也判红
             fail('8 视频', prob)
         problems = hard + stale
@@ -526,10 +544,10 @@ def check_video(chapters, modules):
             if hard:
                 continue
             if not stale:
-                fail('8 视频', f'第{ch}章视频已与课件、讲稿同版，video/pending.json 里这一章的登记该删掉了')
+                fail('8 视频', f'{build_all.label(ch)}视频已与课件、讲稿同版，video/pending.json 里这一章的登记该删掉了')
                 continue
             PENDING_VIDEO.append(ch)
-            note(f'⚠ 第{ch}章视频待合成（{entry["date"]} {entry["by"]} 登记：{entry["reason"]}），本次降为提示：')
+            note(f'⚠ {build_all.label(ch)}视频待合成（{entry["date"]} {entry["by"]} 登记：{entry["reason"]}），本次降为提示：')
             for prob in stale:
                 note(f'    {prob}')
             continue
@@ -537,7 +555,7 @@ def check_video(chapters, modules):
             fail('8 视频', prob)
         if not problems:
             tl = json.loads(timeline.read_text(encoding='utf-8'))
-            note(f'第{ch}章视频 {pages} 页、总时长 {tl["total"]}，'
+            note(f'{build_all.label(ch)}视频 {pages} 页、总时长 {tl["total"]}，'
                  f'与课件和讲稿同版（{tl["voice"]} {tl["rate"]}）')
 
 
@@ -551,7 +569,7 @@ def main():
     modules = {}
     import importlib
     for ch in chapters:
-        modules[ch] = importlib.import_module(f'ch{ch}')
+        modules[ch] = importlib.import_module(build_all.slug(ch))
 
     check_pairing(chapters)
     check_metadata(chapters, modules)
@@ -573,7 +591,7 @@ def main():
         print(f'\n{len(FAILURES)} 项不通过。')
         return 1
     if PENDING_VIDEO:
-        chs = '、'.join(f'第{ch}章' for ch in PENDING_VIDEO)
+        chs = '、'.join(f'{build_all.label(ch)}' for ch in PENDING_VIDEO)
         print(f'\n全绿（⚠ {chs}视频待合成，见 video/pending.json；合成：python3 make_video.py <章号>）。')
     else:
         print('\n全绿。')
