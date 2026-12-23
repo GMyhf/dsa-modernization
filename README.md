@@ -25,6 +25,17 @@
 
 Release 里的 PDF 是发布时的版本，不随仓库自动更新；最新构建见 [`book/pdf/`](book/pdf/)。
 
+## 期末卷讲解视频
+
+[Release 页](https://github.com/GMyhf/dsa-modernization/releases/tag/final-exam-videos-2026-12-22)，1080p，中文旁白，内嵌逐句字幕：
+
+| 试卷 | 视频 | 时长 | 讲义（含视频时间索引） | 课件 |
+| --- | --- | --- | --- | --- |
+| 2021 期末卷（2021-12-29 考） | [mp4](https://github.com/GMyhf/dsa-modernization/releases/download/final-exam-videos-2026-12-22/DSA_EXAM_2021_Final.mp4) | 38:12 | [md](courseware/DSA_EXAM_2021_Final.md) | [pptx](courseware/DSA_EXAM_2021_Final.pptx) |
+| 2019 期末卷（2020-01-05 考） | [mp4](https://github.com/GMyhf/dsa-modernization/releases/download/final-exam-videos-2026-12-22/DSA_EXAM_2019_Final.mp4) | 31:50 | [md](courseware/DSA_EXAM_2019_Final.md) | [pptx](courseware/DSA_EXAM_2019_Final.pptx) |
+
+答案为自行解答，不是官方答案；旁白由语音合成，尚未人工试听，讲稿见 [2021](courseware/content/exam2021_narration.md)、[2019](courseware/content/exam2019_narration.md)。
+
 ## 现状
 
 ```
